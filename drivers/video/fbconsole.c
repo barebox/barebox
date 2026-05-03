@@ -641,7 +641,7 @@ static void fbc_putc(struct console_device *cdev, char c)
 		if (priv->csipos == 255) {
 			priv->csipos = 0;
 			priv->state = LIT;
-			return;
+			break;
 		}
 
 		switch (c) {

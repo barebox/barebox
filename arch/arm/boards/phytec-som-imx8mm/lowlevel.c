@@ -129,7 +129,7 @@ ENTRY_FUNCTION(start_phyboard_polis_rdk_ddr_1g, r0, r1, r2)
 
 ENTRY_FUNCTION(start_phyboard_polis_rdk_ddr_2g, r0, r1, r2)
 {
-	start_phyboard_polis_rdk_common(PHYTEC_IMX8M_DDR_1G);
+	start_phyboard_polis_rdk_common(PHYTEC_IMX8M_DDR_2G);
 }
 
 ENTRY_FUNCTION(start_phyboard_polis_rdk_ddr_4g, r0, r1, r2)

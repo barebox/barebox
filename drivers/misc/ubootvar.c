@@ -130,6 +130,10 @@ ubootvar_read(struct cdev *cdev, void *buf, size_t count, loff_t offset,
 
 	WARN_ON(flags & O_RWSIZE_MASK);
 
+	if (offset < 0 || offset > ubdata->size)
+		return -EINVAL;
+
+	count = min_t(size_t, count, ubdata->size - offset);
 	memcpy(buf, ubdata->data + offset, count);
 
 	return count;
@@ -144,6 +148,10 @@ ubootvar_write(struct cdev *cdev, const void *buf, size_t count,
 
 	WARN_ON(flags & O_RWSIZE_MASK);
 
+	if (offset < 0 || offset > ubdata->size)
+		return -EINVAL;
+
+	count = min_t(size_t, count, ubdata->size - offset);
 	memcpy(ubdata->data + offset, buf, count);
 
 	return count;

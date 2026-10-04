@@ -414,7 +414,7 @@ static int hgs_efi_register_dev(struct hgs_efi *efi)
 	int ret;
 
 	dev->parent = efi->serdev->dev;
-	dev_set_name(dev, "efi");
+	dev_set_name(dev, "hgs-efi");
 	dev->id = DEVICE_ID_SINGLE;
 
 	ret = register_device(dev);

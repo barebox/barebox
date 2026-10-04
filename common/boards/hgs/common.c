@@ -582,7 +582,7 @@ static int hgs_notify_pp4(void)
 	struct device *efi;
 	int ret;
 
-	efi = get_device_by_name("efi");
+	efi = get_device_by_name("hgs-efi");
 	ret = dev_set_param(efi, "cpu_rdy", "1");
 	if (ret)
 		return ret;

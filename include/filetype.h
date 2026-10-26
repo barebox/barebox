@@ -72,6 +72,7 @@ enum filetype {
 	filetype_rockchip_rkss_image,
 	filetype_x86_linux_image,
 	filetype_x86_efi_linux_image,
+	filetype_zboot_efi_linux_image,
 	filetype_max,
 };
 
@@ -167,6 +168,13 @@ static inline bool is_arm64_linux_bootimage(const void *header)
 static inline bool is_riscv_linux_bootimage(const void *header)
 {
 	return le32_to_cpup(header + 56) == 0x05435352;
+}
+
+/* "zimg" image type and LINUX_PE_MAGIC, see Linux zboot-header.S */
+static inline bool is_zboot_efi_linux_image(const void *header)
+{
+	return !memcmp(header + 4, "zimg", 4) &&
+	       le32_to_cpup(header + 56) == 0x818223cd;
 }
 
 static inline bool is_x86_linux_bootimage(const void *header)

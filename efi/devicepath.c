@@ -810,8 +810,8 @@ char *device_path_to_partuuid(const struct efi_device_path *dev_path)
 		struct efi_device_path_hard_drive_path *hd =
 			(struct efi_device_path_hard_drive_path *)dev_path;
 
-		if (hd->signature_type == SIGNATURE_TYPE_GUID ||
-		    hd->signature_type == SIGNATURE_TYPE_MBR)
+		/* Like systemd-boot, only GPT partitions have a UUID to report */
+		if (hd->signature_type == SIGNATURE_TYPE_GUID)
 			return xasprintf("%pUl", (efi_guid_t *)&(hd->signature[0]));
 
 		dev_path = next_device_path_node(dev_path);

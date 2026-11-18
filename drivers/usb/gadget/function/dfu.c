@@ -586,6 +586,8 @@ static int handle_dnload(struct usb_function *f, const struct usb_ctrlrequest *c
 
 	dfu->dnreq->length = w_length;
 	dfu->dnreq->context = dfu;
+	/* dnreq is shared with uploads, which install their own callback */
+	dfu->dnreq->complete = dn_complete;
 	usb_ep_queue(cdev->gadget->ep0, dfu->dnreq);
 
 	return 0;

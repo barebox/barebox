@@ -301,12 +301,11 @@ static int efi_usb_io_probe(struct efi_device *efidev)
 	dev->priv = priv;
 	priv->dev = dev;
 
-	host->hw_dev = dev;
-
 	/* EFI has one device per probe, which now needs its own host controller,
 	 * since there is no shared host controller resource. */
 
 	host = &priv->host;
+	host->hw_dev = dev;
 	host->submit_int_msg = efi_usb_int_msg;
 	host->submit_control_msg = efi_usb_control_msg;
 	host->submit_bulk_msg = efi_usb_bulk_msg;

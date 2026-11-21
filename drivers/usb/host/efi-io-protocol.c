@@ -4,6 +4,7 @@
 #include <efi/payload/driver.h>
 #include <efi/protocol/usb.h>
 #include <efi/error.h>
+#include <xfuncs.h>
 #include <linux/usb/usb.h>
 
 #include "../core/usb.h"

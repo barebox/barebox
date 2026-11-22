@@ -288,15 +288,27 @@ out_err:
 static int efi_usb_io_probe(struct efi_device *efidev)
 {
 	struct device *dev = &efidev->dev;
+	struct usb_interface_descriptor desc;
 	struct efi_usb_io_priv *priv;
 	struct usb_host *host;
+	efi_status_t efiret;
 
 	priv = xzalloc(sizeof(*priv));
 
 	BS->handle_protocol(efidev->handle, &efi_usb_io_protocol_guid,
 			    (void **)&priv->protocol);
 	if (!priv->protocol)
-		return -ENODEV;
+		goto out_nodev;
+
+	/*
+	 * The firmware drives hubs itself and gives each device behind them
+	 * a USB I/O protocol of its own. Our hub driver would reset the ports
+	 * from under it and send the requests meant for the devices behind
+	 * the hub to the hub itself.
+	 */
+	efiret = priv->protocol->get_interface_descriptor(priv->protocol, &desc);
+	if (!EFI_ERROR(efiret) && desc.bInterfaceClass == USB_CLASS_HUB)
+		goto out_nodev;
 
 	dev->priv = priv;
 	priv->dev = dev;
@@ -312,6 +324,10 @@ static int efi_usb_io_probe(struct efi_device *efidev)
 	usb_register_host(host);
 
 	return create_usb_device(priv);
+
+out_nodev:
+	free(priv);
+	return -ENODEV;
 }
 
 static struct efi_driver efi_usb_io_driver = {

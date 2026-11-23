@@ -377,6 +377,10 @@ static int ubootvarfs_read(struct file *f, void *buf, size_t insize)
 
 static int ubootvarfs_write(struct file *f, const void *buf, size_t insize)
 {
+	/* U-Boot would end the value there */
+	if (memchr(buf, '\0', insize))
+		return -EINVAL;
+
 	return ubootvarfs_io(f, (void *)buf, insize, false);
 }
 
@@ -403,8 +407,12 @@ static int ubootvarfs_truncate(struct file *f, loff_t size)
 
 	ubootvarfs_adjust(node, delta);
 
+	/*
+	 * U-Boot would end the value at a NUL and lose the variables after
+	 * it, so fill the gap with a byte it reads the same as we do
+	 */
 	if (delta > 0)
-		memset(var->end, '\0', delta);
+		memset(var->end, ' ', delta);
 
 	var->end += delta;
 	*var->end = '\0';

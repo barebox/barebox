@@ -64,13 +64,13 @@ struct ubootvarfs_var {
  * struct ubootvarfs_data - U-Boot environment data
  *
  * @var_list:	Linked list of all of the parsed variables
- * @fd:		File descriptor of underlying ubootvar device
+ * @cdev:	Underlying ubootvar device
  * @end:	End of U-boot environment
  * @limit:	U-boot environment limit (can't grow to go past the limit)
  */
 struct ubootvarfs_data {
 	struct list_head var_list;
-	int fd;
+	struct cdev *cdev;
 	char *end;
 	const char *limit;
 };
@@ -418,7 +418,7 @@ static int ubootvarfs_flush(struct file *f)
 	struct ubootvarfs_inode *node = inode_to_node(inode);
 	struct ubootvarfs_data *data = node->data;
 
-	return flush(data->fd);
+	return cdev_flush(data->cdev);
 }
 
 static const struct file_operations ubootvarfs_file_operations = {
@@ -501,46 +501,34 @@ static int ubootvarfs_probe(struct device *dev)
 	struct ubootvarfs_data *data = xzalloc(sizeof(*data));
 	struct fs_device *fsdev = dev_to_fs_device(dev);
 	struct super_block *sb = &fsdev->sb;
-	struct stat s;
 	void *map;
 	int ret;
 
 	dev->priv = data;
 	INIT_LIST_HEAD(&data->var_list);
 
-	data->fd = open(fsdev->backingstore, O_RDWR);
-	if (data->fd < 0) {
-		ret = -errno;
+	ret = fsdev_open_cdev(fsdev);
+	if (ret)
+		goto free_data;
+
+	/* the variables point into the buffer, which only ubootvar keeps */
+	data->cdev = fsdev->cdev;
+	if (data->cdev->filetype != filetype_ubootvar) {
+		ret = -EINVAL;
 		goto free_data;
 	}
 
-	if (fstat(data->fd, &s) < 0) {
-		ret = -errno;
-		goto exit;
-	}
+	ret = cdev_memmap(data->cdev, &map, PROT_READ | PROT_WRITE);
+	if (ret)
+		goto free_data;
 
-	map = memmap(data->fd, PROT_READ | PROT_WRITE);
-	if (map == MAP_FAILED) {
-		ret = -errno;
-		goto exit;
-	}
-
-	ubootvarfs_parse(data, map, s.st_size);
+	ubootvarfs_parse(data, map, data->cdev->size);
 
 	sb->s_op = &ubootvarfs_ops;
 	inode = ubootvarfs_get_inode(sb, NULL, S_IFDIR, NULL);
 	sb->s_root = d_make_root(inode);
 
-	/*
-	 * We don't use cdev * directly, but this is needed for
-	 * cdev_get_mount_path() to work right
-	 */
-	fsdev->cdev = cdev_by_name(devpath_to_name(fsdev->backingstore));
-
 	return 0;
-exit:
-	ubootvarfs_free_vars(data);
-	close(data->fd);
 free_data:
 	free(data);
 	return ret;
@@ -549,11 +537,8 @@ free_data:
 static void ubootvarfs_remove(struct device *dev)
 {
 	struct ubootvarfs_data *data = dev->priv;
-	struct fs_device *fsdev = dev_to_fs_device(dev);
 
-	flush(data->fd);
-	close(data->fd);
-	fsdev->cdev = NULL;
+	cdev_flush(data->cdev);
 	ubootvarfs_free_vars(data);
 	free(data);
 }

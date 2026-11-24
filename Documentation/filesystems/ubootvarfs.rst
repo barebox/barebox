@@ -24,7 +24,9 @@ command:
 
 .. code-block:: console
 
-  barebox:/ mount -t ubootvarfs /dev/device /mnt/path
+  barebox:/ mount -t ubootvarfs /dev/ubootvar0 /mnt/path
+
+Only U-Boot environment data devices can be mounted this way.
 
 **NOTE** Current implementation of the filesystem driver uses lazy
 synchronization, any changes made to the environment will not be

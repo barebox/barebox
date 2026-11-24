@@ -518,6 +518,15 @@ static int ubootvarfs_probe(struct device *dev)
 		goto free_data;
 	}
 
+	/*
+	 * A resize moves the variables behind the resized one, so a second
+	 * mount would keep pointers to where they were before
+	 */
+	if (data->cdev->open > 1) {
+		ret = -EBUSY;
+		goto free_data;
+	}
+
 	ret = cdev_memmap(data->cdev, &map, PROT_READ | PROT_WRITE);
 	if (ret)
 		goto free_data;

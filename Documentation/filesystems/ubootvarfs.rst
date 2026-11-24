@@ -17,7 +17,9 @@ as:
 
 Each variable is a file in the root directory. Variables whose name
 cannot be a file name, because it contains a ``/`` or is ``.`` or
-``..``, are not listed, but are kept in the environment unchanged.
+``..``, are not listed. Such records, records without ``=`` and
+unterminated data would be written back without a file to remove them
+through, so an environment holding any of them is mounted read-only.
 
 However the filesystem can be explicitly mounted with the following
 command:

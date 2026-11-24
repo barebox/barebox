@@ -65,12 +65,14 @@ struct ubootvarfs_var {
  *
  * @var_list:	Linked list of all of the parsed variables
  * @cdev:	Underlying ubootvar device
+ * @readonly:	Environment holds records we can't show as a file
  * @end:	End of U-boot environment
  * @limit:	U-boot environment limit (can't grow to go past the limit)
  */
 struct ubootvarfs_data {
 	struct list_head var_list;
 	struct cdev *cdev;
+	bool readonly;
 	char *end;
 	const char *limit;
 };
@@ -156,7 +158,9 @@ static struct dentry *ubootvarfs_lookup(struct inode *dir,
 	if (!var)
 		return NULL;
 
-	inode = ubootvarfs_get_inode(dir->i_sb, dir, S_IFREG | 0777, var);
+	inode = ubootvarfs_get_inode(dir->i_sb, dir,
+				     S_IFREG | (data->readonly ? 0444 : 0777),
+				     var);
 	if (!inode)
 		return ERR_PTR(-ENOMEM);
 
@@ -262,6 +266,9 @@ static int ubootvarfs_unlink(struct inode *dir, struct dentry *dentry)
 		 */
 		const ptrdiff_t delta = var->name - var->end - 1;
 
+		if (node->data->readonly)
+			return -EROFS;
+
 		ubootvarfs_adjust(node, delta);
 
 		list_del(&var->list);
@@ -283,6 +290,9 @@ static int ubootvarfs_create(struct inode *dir, struct dentry *dentry,
 	struct inode *inode;
 	struct ubootvarfs_var *var;
 	size_t len = strlen(dentry->name);
+
+	if (data->readonly)
+		return -EROFS;
 
 	/*
 	 * U-Boot splits a variable at its first '=', drops blanks in front
@@ -377,6 +387,11 @@ static int ubootvarfs_read(struct file *f, void *buf, size_t insize)
 
 static int ubootvarfs_write(struct file *f, const void *buf, size_t insize)
 {
+	struct ubootvarfs_inode *node = inode_to_node(f->f_inode);
+
+	if (node->data->readonly)
+		return -EROFS;
+
 	/* U-Boot would end the value there */
 	if (memchr(buf, '\0', insize))
 		return -EINVAL;
@@ -394,6 +409,9 @@ static int ubootvarfs_truncate(struct file *f, loff_t size)
 
 	if (!var)
 		return -ENOENT;
+
+	if (data->readonly)
+		return -EROFS;
 
 	if (size < 0)
 		return -EINVAL;
@@ -500,9 +518,11 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 	data->end = blob;
 
 	/* one message, as a crafted environment can hold thousands of them */
-	if (odd)
-		pr_warn("%u records are no plain variables, ignoring them\n",
+	if (odd) {
+		pr_warn("%u records are no plain variables, mounting read-only\n",
 			odd);
+		data->readonly = true;
+	}
 }
 
 static int ubootvarfs_probe(struct device *dev)

@@ -463,7 +463,7 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 			     size_t size)
 {
 	struct ubootvarfs_var *var;
-	const char *start = blob;
+	unsigned int odd = 0;
 	size_t len;
 	char *sep;
 
@@ -473,18 +473,15 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 	while (size && *blob) {
 		len = strnlen(blob, size);
 		if (len == size) {
-			pr_err("Unterminated data @ 0x%08tx. Skipped.\n",
-			       blob - start);
+			/* unterminated */
+			odd++;
 			break;
 		}
 
 		sep = memchr(blob, '=', len);
-		if (!sep) {
-			pr_err("No separator in data @ 0x%08tx. Skipped.\n",
-			       blob - start);
-		} else if (!ubootvarfs_name_valid(blob, sep - blob)) {
-			pr_err("Invalid variable name @ 0x%08tx. Skipped.\n",
-			       blob - start);
+		if (!sep || !ubootvarfs_name_valid(blob, sep - blob)) {
+			/* not shown */
+			odd++;
 		} else {
 			var = xmalloc(sizeof(*var));
 			var->name = blob;
@@ -501,6 +498,11 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 	};
 
 	data->end = blob;
+
+	/* one message, as a crafted environment can hold thousands of them */
+	if (odd)
+		pr_warn("%u records are no plain variables, ignoring them\n",
+			odd);
 }
 
 static int ubootvarfs_probe(struct device *dev)

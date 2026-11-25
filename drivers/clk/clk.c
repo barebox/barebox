@@ -172,8 +172,8 @@ void clk_hw_init_rate_request(const struct clk_hw *hw,
 
 	req->hw = (struct clk_hw *)hw;
 	req->rate = rate;
-	req->min_rate = 0;
-	req->max_rate = ULONG_MAX;
+	req->min_rate = hw->clk.min_rate;
+	req->max_rate = hw->clk.max_rate;
 }
 EXPORT_SYMBOL_GPL(clk_hw_init_rate_request);
 
@@ -233,8 +233,8 @@ void clk_hw_forward_rate_request(const struct clk_hw *hw,
 
 	req->hw = (struct clk_hw *)parent;
 	req->rate = parent_rate;
-	req->min_rate = old_req->min_rate;
-	req->max_rate = old_req->max_rate;
+	req->min_rate = max(parent->clk.min_rate, old_req->min_rate);
+	req->max_rate = min(parent->clk.max_rate, old_req->max_rate);
 }
 
 static int clk_core_round_rate(struct clk *clk, struct clk_rate_request *req);
@@ -365,6 +365,22 @@ int __clk_mux_determine_rate_closest(struct clk_hw *hw,
 }
 EXPORT_SYMBOL_GPL(__clk_mux_determine_rate_closest);
 
+static int clk_core_determine_round(struct clk *clk,
+				    struct clk_rate_request *req)
+{
+	/*
+	 * A request that wasn't initialized with clk_hw_init_rate_request()
+	 * or clk_hw_forward_rate_request() would be clamped to 0
+	 */
+	if (!req->min_rate && !req->max_rate)
+		pr_warn("%s: %s: clk_rate_request has no min and max rate\n",
+			__func__, clk->name);
+	else
+		req->rate = clamp(req->rate, req->min_rate, req->max_rate);
+
+	return clk->ops->determine_rate(clk_to_clk_hw(clk), req);
+}
+
 /*
  * Determine the rate @clk would settle on for the request @req, without
  * touching the hardware.  Mirrors Linux' clk_core_round_rate_nolock().
@@ -375,7 +391,7 @@ static int clk_core_round_rate(struct clk *clk, struct clk_rate_request *req)
 	struct clk *parent;
 
 	if (clk->ops->determine_rate)
-		return clk->ops->determine_rate(hw, req);
+		return clk_core_determine_round(clk, req);
 
 	parent = clk_get_parent(clk);
 
@@ -466,15 +482,20 @@ int clk_set_rate(struct clk *clk, unsigned long rate)
 
 	current_rate = clk_get_rate(clk);
 
+	rate = clamp(rate, clk->min_rate, clk->max_rate);
+
 	if (clk->ops->determine_rate) {
 		struct clk_rate_request req;
 		struct clk_hw *best_parent_hw;
 
 		hw = clk_to_clk_hw(clk);
 		clk_hw_init_rate_request(hw, &req, rate);
-		ret = clk->ops->determine_rate(hw, &req);
+		ret = clk_core_determine_round(clk, &req);
 		if (ret)
 			return ret;
+
+		if (req.rate < clk->min_rate || req.rate > clk->max_rate)
+			return -EINVAL;
 
 		if (req.rate == current_rate)
 			return 0;
@@ -562,6 +583,23 @@ int clk_hw_set_rate(struct clk_hw *hw, unsigned long rate)
 {
 	return clk_set_rate(&hw->clk, rate);
 }
+
+/**
+ * clk_hw_set_rate_range - set the rate range a clock can run at
+ * @hw: clock to set the range of, must be registered already
+ * @min_rate: minimum rate in Hz, inclusive
+ * @max_rate: maximum rate in Hz, inclusive
+ *
+ * Rate requests for the clock, including those its children forward to it,
+ * are clamped to the range.
+ */
+void clk_hw_set_rate_range(struct clk_hw *hw, unsigned long min_rate,
+			   unsigned long max_rate)
+{
+	hw->clk.min_rate = min_rate;
+	hw->clk.max_rate = max_rate;
+}
+EXPORT_SYMBOL_GPL(clk_hw_set_rate_range);
 
 static int clk_fetch_parent_index(struct clk *clk,
 				  struct clk *parent)
@@ -805,6 +843,9 @@ static int __bclk_register(struct clk *clk)
 			return -EBUSY;
 		}
 	}
+
+	clk->min_rate = 0;
+	clk->max_rate = ULONG_MAX;
 
 	list_add_tail(&clk->list, &clks);
 

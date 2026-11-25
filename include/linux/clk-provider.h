@@ -66,6 +66,8 @@ void clk_hw_forward_rate_request(const struct clk_hw *hw,
 				 unsigned long parent_rate);
 
 int __clk_determine_rate(struct clk_hw *hw, struct clk_rate_request *req);
+void clk_hw_set_rate_range(struct clk_hw *hw, unsigned long min_rate,
+			   unsigned long max_rate);
 int clk_hw_determine_rate_no_reparent(struct clk_hw *hw,
 				      struct clk_rate_request *req);
 int clk_mux_determine_rate_flags(struct clk_hw *hw,

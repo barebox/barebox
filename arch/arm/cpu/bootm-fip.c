@@ -194,6 +194,7 @@ static int do_bootm_fip(struct image_data *data)
 	struct fip_image_desc *loadables[IMAGE_COUNT] = {};
 	struct fip_image_desc *desc;
 	struct fip_state *fip;
+	phys_addr_t hw_config = 0;
 	int ret;
 
 	if (!data->os_file)
@@ -239,13 +240,16 @@ static int do_bootm_fip(struct image_data *data)
 		goto out;
 	}
 
+	if (loadables[IMAGE_HW_CONFIG])
+		hw_config = desc_get_res(loadables[IMAGE_HW_CONFIG])->start;
+
 	shutdown_barebox();
 
 	/* We don't actually expect NT FW to be a Linux image, but
 	 * we want to use the Linux boot calling convention
 	 */
 	jump_to_linux((void *)desc_get_res(loadables[IMAGE_BL33])->start,
-		      desc_get_res(loadables[IMAGE_HW_CONFIG])->start);
+		      hw_config);
 
 	ret = -EIO;
 out:

@@ -204,14 +204,6 @@ static int fip_do_parse_buf(struct fip_state *fip, void *buf, size_t size,
 			break;
 		}
 
-		/*
-		 * Build a new image out of the ToC entry and add it to the
-		 * table of images.
-		 */
-		image = xzalloc(sizeof(*image));
-		image->toc_e = *toc_entry;
-		image->buffer = fip->buffer + toc_entry->offset_address;
-		image->buf_no_free = true;
 		/* Overflow checks before memory copy. */
 		if (toc_entry->size > (uint64_t)-1 - toc_entry->offset_address) {
 			pr_err("FIP is corrupted: entry size exceeds 64 bit address space\n");
@@ -222,6 +214,15 @@ static int fip_do_parse_buf(struct fip_state *fip, void *buf, size_t size,
 				toc_entry->size + toc_entry->offset_address, size);
 			return -EINVAL;
 		}
+
+		/*
+		 * Build a new image out of the ToC entry and add it to the
+		 * table of images.
+		 */
+		image = xzalloc(sizeof(*image));
+		image->toc_e = *toc_entry;
+		image->buffer = fip->buffer + toc_entry->offset_address;
+		image->buf_no_free = true;
 
 		/* If this is an unknown image, create a descriptor for it. */
 		desc = fip_lookup_image_desc_from_uuid(fip, &toc_entry->uuid);
@@ -518,6 +519,7 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 		uint64_t this_end;
 
 		toc_entry_list = xzalloc(sizeof(*toc_entry_list));
+		list_add_tail(&toc_entry_list->list, &toc_entries);
 		toc_entry = &toc_entry_list->toc;
 
 		ret = read_full(fd, toc_entry, sizeof(*toc_entry));
@@ -532,8 +534,6 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 			 toc_entry->offset_address, toc_entry->size);
 
 		n_entries++;
-
-		list_add_tail(&toc_entry_list->list, &toc_entries);
 
 		if (check_add_overflow(toc_entry->offset_address,
 				       toc_entry->size, &this_end)) {

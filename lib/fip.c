@@ -238,7 +238,13 @@ static int fip_do_parse_buf(struct fip_state *fip, void *buf, size_t size,
 			fip_add_image_desc(fip, desc);
 		}
 
-		ASSERT(desc->image == NULL);
+		if (desc->image) {
+			pr_err("FIP is corrupted: duplicate entry %pU\n",
+			       &toc_entry->uuid);
+			free(image);
+			return -EINVAL;
+		}
+
 		desc->image = image;
 
 		toc_entry++;

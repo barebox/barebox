@@ -483,6 +483,7 @@ char *dm_verity_config_from_sb(const char *data_dev, const char *hash_dev,
 			       const char *root_hash)
 {
 	struct dm_verity_sb sb;
+	unsigned int salt_size;
 	blkcnt_t sects;
 	ssize_t n;
 	int fd;
@@ -507,6 +508,10 @@ char *dm_verity_config_from_sb(const char *data_dev, const char *hash_dev,
 	    strpbrk(sb.algorithm, " \t\n"))
 		return ERR_PTR(-EINVAL);
 
+	salt_size = le16_to_cpu(sb.salt_size);
+	if (salt_size > sizeof(sb.salt))
+		return ERR_PTR(-EINVAL);
+
 	sects = le32_to_cpu(sb.data_block_size) >> SECTOR_SHIFT;
 	if (!sects)
 		return ERR_PTR(-ERANGE);
@@ -518,6 +523,6 @@ char *dm_verity_config_from_sb(const char *data_dev, const char *hash_dev,
 			 le32_to_cpu(sb.data_block_size),
 			 le32_to_cpu(sb.hash_block_size),
 			 le64_to_cpu(sb.data_blocks), sb.algorithm, root_hash,
-			 le16_to_cpu(sb.salt_size), sb.salt);
+			 salt_size, sb.salt);
 }
 EXPORT_SYMBOL(dm_verity_config_from_sb);

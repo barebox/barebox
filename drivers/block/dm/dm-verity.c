@@ -483,6 +483,7 @@ char *dm_verity_config_from_sb(const char *data_dev, const char *hash_dev,
 			       const char *root_hash)
 {
 	struct dm_verity_sb sb;
+	char salt[2 * sizeof(sb.salt) + 1] = "-";
 	unsigned int salt_size;
 	blkcnt_t sects;
 	ssize_t n;
@@ -512,17 +513,21 @@ char *dm_verity_config_from_sb(const char *data_dev, const char *hash_dev,
 	if (salt_size > sizeof(sb.salt))
 		return ERR_PTR(-EINVAL);
 
+	/* An empty column would shift the arguments, Linux uses "-" too */
+	if (salt_size)
+		*bin2hex(salt, sb.salt, salt_size) = '\0';
+
 	sects = le32_to_cpu(sb.data_block_size) >> SECTOR_SHIFT;
 	if (!sects)
 		return ERR_PTR(-ERANGE);
 
 	sects *= le64_to_cpu(sb.data_blocks);
 
-	return xasprintf("0 %llu verity %u %s %s %u %u %llu 1 %s %s %*phN",
+	return xasprintf("0 %llu verity %u %s %s %u %u %llu 1 %s %s %s",
 			 sects, le32_to_cpu(sb.hash_type), data_dev, hash_dev,
 			 le32_to_cpu(sb.data_block_size),
 			 le32_to_cpu(sb.hash_block_size),
 			 le64_to_cpu(sb.data_blocks), sb.algorithm, root_hash,
-			 salt_size, sb.salt);
+			 salt);
 }
 EXPORT_SYMBOL(dm_verity_config_from_sb);

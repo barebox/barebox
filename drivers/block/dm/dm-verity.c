@@ -15,6 +15,7 @@
 #include <digest.h>
 #include <disks.h>
 #include <fcntl.h>
+#include <string.h>
 #include <xfuncs.h>
 #include <unistd.h>
 
@@ -500,6 +501,11 @@ char *dm_verity_config_from_sb(const char *data_dev, const char *hash_dev,
 
 	if (le32_to_cpu(sb.version) != 1)
 		return ERR_PTR(-ENOTSUPP);
+
+	/* The name is pasted into the table, so it must be a single word */
+	if (!memchr(sb.algorithm, '\0', sizeof(sb.algorithm)) ||
+	    strpbrk(sb.algorithm, " \t\n"))
+		return ERR_PTR(-EINVAL);
 
 	sects = le32_to_cpu(sb.data_block_size) >> SECTOR_SHIFT;
 	if (!sects)

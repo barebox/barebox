@@ -59,6 +59,7 @@
 #define   ADJUST_ADJ_EN BIT(13)
 
 #define SD_EMMC_DELAY1 0x4
+#define   DELAY1_D1_MASK GENMASK(11, 6)
 #define SD_EMMC_DELAY2 0x8
 #define SD_EMMC_V3_ADJUST 0xc
 
@@ -138,6 +139,7 @@ struct meson_mmc_data {
 	unsigned int irq_sdio_sleep;
 	bool has_pipeline_clk;
 	bool resample_hs;
+	bool tune_d1;
 };
 
 struct meson_host {
@@ -487,35 +489,108 @@ static void meson_mmc_enable_resampling(struct meson_host *host)
 	writel(val, host->regs + host->data->adjust);
 }
 
+/* a delay passes if all of these tuning commands do, as in the vendor driver */
+#define MESON_TUNING_TRIES	40
+
+static bool meson_mmc_tuning_point(struct mci_host *mmc, u32 opcode)
+{
+	int i;
+
+	for (i = 0; i < MESON_TUNING_TRIES; i++)
+		if (mmc_send_tuning(mmc->mci, opcode))
+			return false;
+
+	return true;
+}
+
+/* largest run of passing delays, wrapping around, the first one on a tie */
+static unsigned int meson_mmc_tuning_window(u64 pass, unsigned int num,
+					    unsigned int *len)
+{
+	unsigned int i, start = 0, run = 0, best = 0;
+
+	*len = num;
+	if (pass == GENMASK_ULL(num - 1, 0))
+		return 0;
+
+	*len = 0;
+	for (i = 0; i < 2 * num; i++) {
+		if (pass & BIT_ULL(i % num)) {
+			if (!run++)
+				start = i;
+			continue;
+		}
+
+		if (start < num && run > *len) {
+			best = start;
+			*len = run;
+		}
+		if (i >= num)
+			break;
+		run = 0;
+	}
+
+	return best;
+}
+
 static int meson_mmc_resampling_tuning(struct mci_host *mmc, u32 opcode)
 {
 	struct meson_host *host = mmc_priv(mmc);
-	unsigned int val, dly = 0, max_dly, i;
-	int ret;
+	unsigned int val, dly, max_dly, start, len;
+	u32 delay1, d1;
+	u64 pass, all;
 
 	/* Resampling is done using the source clock */
 	max_dly = DIV_ROUND_UP(clk_get_rate(host->mux_clk),
 			       clk_get_rate(host->mmc_clk));
+	all = GENMASK_ULL(max_dly - 1, 0);
+
+	delay1 = readl(host->regs + SD_EMMC_DELAY1);
+	d1 = FIELD_GET(DELAY1_D1_MASK, delay1);
 
 	val = readl(host->regs + host->data->adjust);
 	val |= ADJUST_ADJ_EN;
-	writel(val, host->regs + host->data->adjust);
 
-	for (i = 0; i < max_dly; i++) {
-		val &= ~ADJUST_ADJ_DELAY_MASK;
-		val |= FIELD_PREP(ADJUST_ADJ_DELAY_MASK, (dly + i) % max_dly);
-		writel(val, host->regs + host->data->adjust);
+	for (;;) {
+		pass = 0;
+		for (dly = 0; dly < max_dly; dly++) {
+			val &= ~ADJUST_ADJ_DELAY_MASK;
+			val |= FIELD_PREP(ADJUST_ADJ_DELAY_MASK, dly);
+			writel(val, host->regs + host->data->adjust);
 
-		ret = mmc_send_tuning(mmc->mci, opcode);
-		if (!ret) {
-			dev_dbg(mmc_dev(mmc), "resampling delay: %u\n",
-				(dly + i) % max_dly);
-			return 0;
+			if (meson_mmc_tuning_point(mmc, opcode))
+				pass |= BIT_ULL(dly);
 		}
+
+		if (pass != all || !host->data->tune_d1 ||
+		    !FIELD_FIT(DELAY1_D1_MASK, d1 + 1))
+			break;
+
+		/* no window edge yet: delay DAT1 to narrow the window */
+		writel((delay1 & ~DELAY1_D1_MASK) |
+		       FIELD_PREP(DELAY1_D1_MASK, ++d1),
+		       host->regs + SD_EMMC_DELAY1);
 	}
 
-	meson_mmc_reset_resampling(host);
-	return -EIO;
+	writel(delay1, host->regs + SD_EMMC_DELAY1);
+
+	/* none passes, or all do even with DAT1 delayed the most */
+	if (!pass || (pass == all && host->data->tune_d1)) {
+		dev_dbg(mmc_dev(mmc), "tuning failed, pass %#llx\n", pass);
+		meson_mmc_reset_resampling(host);
+		return -EIO;
+	}
+
+	start = meson_mmc_tuning_window(pass, max_dly, &len);
+	dly = (start + len / 2) % max_dly;
+
+	val &= ~ADJUST_ADJ_DELAY_MASK;
+	val |= FIELD_PREP(ADJUST_ADJ_DELAY_MASK, dly);
+	writel(val, host->regs + host->data->adjust);
+
+	dev_dbg(mmc_dev(mmc), "pass %#llx d1 %u: delay %u\n", pass, d1, dly);
+
+	return 0;
 }
 
 static int meson_mmc_prepare_ios_clock(struct meson_host *host,
@@ -1084,6 +1159,7 @@ static const struct meson_mmc_data meson_a9_data = {
 	.adjust		= SD_EMMC_V3_ADJUST,
 	.irq_sdio_sleep	= CLK_V3_IRQ_SDIO_SLEEP,
 	.resample_hs = true,
+	.tune_d1 = true,
 };
 
 static const struct of_device_id meson_mmc_of_match[] = {

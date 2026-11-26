@@ -27,6 +27,10 @@
 #include <linux/list.h>
 #include <linux/overflow.h>
 #include <digest.h>
+#include <crypto/sha.h>
+#include <fuzz.h>
+#include <ramdisk.h>
+#include <block.h>
 
 #include <fip.h>
 #include <fiptool.h>
@@ -639,3 +643,60 @@ int fip_sha256(struct fip_state *fip, char *hash)
 
 	return ret;
 }
+
+/* Copy every image out like load_fip() does, so ASan checks the bounds */
+static void fuzz_fip_consume(struct fip_state *fip)
+{
+	struct fip_image_desc *desc;
+	char hash[SHA256_DIGEST_SIZE];
+
+	fip_for_each_desc(fip, desc) {
+		struct fip_image *image = desc->image;
+
+		if (image)
+			free(xmemdup(image->buffer, image->toc_e.size));
+	}
+
+	fip_sha256(fip, hash);
+}
+
+static struct ramdisk *fuzz_fip_ramdisk;
+static char *fuzz_fip_path;
+
+static __maybe_unused void fuzz_fip_init(void)
+{
+	struct block_device *blk;
+
+	if (fuzz_fip_ramdisk)
+		return;
+
+	fuzz_fip_ramdisk = ramdisk_init(512);
+	if (!fuzz_fip_ramdisk)
+		return;
+
+	blk = ramdisk_get_block_device(fuzz_fip_ramdisk);
+	fuzz_fip_path = xasprintf("/dev/%s", blk->cdev.name);
+}
+
+static int fuzz_fip(const u8 *data, size_t size)
+{
+	struct fip_state *fip;
+
+	/* Same parser as fip_parse() */
+	fip = fip_new();
+	if (!fip_parse_buf(fip, (void *)data, size, NULL))
+		fuzz_fip_consume(fip);
+	fip_free(fip);
+
+	/* fip_image_open() reads the ToC on its own to size its buffer */
+	ramdisk_setup_ro(fuzz_fip_ramdisk, data, size);
+	fip = fip_image_open(fuzz_fip_path, 0);
+	if (!IS_ERR(fip)) {
+		fuzz_fip_consume(fip);
+		fip_free(fip);
+	}
+	ramdisk_setup_ro(fuzz_fip_ramdisk, NULL, 0);
+
+	return 0;
+}
+fuzz_test_init("fip", fuzz_fip, fuzz_fip_init);

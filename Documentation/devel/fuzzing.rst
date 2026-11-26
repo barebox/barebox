@@ -25,6 +25,7 @@ options to crash barebox on detection of memory safety issues::
   fuzz-fat
   fuzz-fdt-compatible
   fuzz-filetype
+  fuzz-fip
   fuzz-fit
   fuzz-jwt
   fuzz-partitions

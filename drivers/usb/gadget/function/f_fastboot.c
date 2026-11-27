@@ -27,9 +27,15 @@
 #include <fastboot.h>
 #include <linux/usb/fastboot.h>
 
+#include "../u_os_desc.h"
+
 #define FASTBOOT_INTERFACE_CLASS	0xff
 #define FASTBOOT_INTERFACE_SUB_CLASS	0x42
 #define FASTBOOT_INTERFACE_PROTOCOL	0x03
+
+/* the same interface GUID as U-Boot's fastboot */
+#define FASTBOOT_EXT_PROP_NAME		"DeviceInterfaceGUID"
+#define FASTBOOT_EXT_PROP_DATA		"{4866319A-F4D6-4374-93B9-DC2DEB361BA9}"
 
 #define EP_BUFFER_SIZE			4096
 
@@ -41,6 +47,12 @@ struct f_fastboot {
 	struct usb_ep *in_ep, *out_ep;
 	struct usb_request *out_req;
 	struct work_queue wq;
+
+	/* Microsoft OS descriptors, for WinUSB binding without a driver package */
+	char ext_compat_id[16];
+	struct usb_os_desc_ext_prop ext_prop;
+	struct usb_os_desc os_desc;
+	struct usb_os_desc_table os_desc_table;
 };
 
 static inline struct f_fastboot *func_to_fastboot(struct usb_function *f)
@@ -254,6 +266,28 @@ static int fastboot_bind(struct usb_configuration *c, struct usb_function *f)
 
 	interface_desc.bInterfaceNumber = id;
 
+	/*
+	 * Only reported if the gadget driver enables the OS string descriptor
+	 * (cdev->use_os_string), see multi.c.
+	 */
+	memcpy(f_fb->ext_compat_id, "WINUSB", 6);
+	f_fb->os_desc.ext_compat_id = f_fb->ext_compat_id;
+	INIT_LIST_HEAD(&f_fb->os_desc.ext_prop);
+	f_fb->ext_prop.type = USB_EXT_PROP_UNICODE;
+	/* lengths in UTF-16, including the terminating NUL */
+	f_fb->ext_prop.name = FASTBOOT_EXT_PROP_NAME;
+	f_fb->ext_prop.name_len = sizeof(FASTBOOT_EXT_PROP_NAME) * 2;
+	f_fb->ext_prop.data = FASTBOOT_EXT_PROP_DATA;
+	f_fb->ext_prop.data_len = sizeof(FASTBOOT_EXT_PROP_DATA) * 2;
+	list_add_tail(&f_fb->ext_prop.entry, &f_fb->os_desc.ext_prop);
+	f_fb->os_desc.ext_prop_count = 1;
+	f_fb->os_desc.ext_prop_len = 14 + f_fb->ext_prop.name_len +
+				     f_fb->ext_prop.data_len;
+	f_fb->os_desc_table.if_id = id;
+	f_fb->os_desc_table.os_desc = &f_fb->os_desc;
+	f->os_desc_table = &f_fb->os_desc_table;
+	f->os_desc_n = 1;
+
 	id = usb_string_id(c->cdev);
 	if (id < 0) {
 		ret = id;
@@ -310,6 +344,8 @@ fb_generic_free:
 	fastboot_generic_free(&f_fb->fastboot);
 err_wq_unregister:
 	wq_unregister(&f_fb->wq);
+	f->os_desc_table = NULL;
+	f->os_desc_n = 0;
 
 	return ret;
 }
@@ -321,6 +357,9 @@ static void fastboot_unbind(struct usb_configuration *c, struct usb_function *f)
 	free(f_fb->out_req->buf);
 	usb_ep_free_request(f_fb->out_ep, f_fb->out_req);
 	f_fb->out_req = NULL;
+
+	f->os_desc_table = NULL;
+	f->os_desc_n = 0;
 
 	wq_unregister(&f_fb->wq);
 

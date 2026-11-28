@@ -325,6 +325,10 @@ static int r8152_wait_for_bit(struct r8152 *tp, bool ocp_reg, u16 type,
 
 	start = get_time_ns();
 	do {
+		/* reads of an unplugged device fail without ever changing */
+		if (usb_device_disconnected(tp->udev))
+			return -ENODEV;
+
 		if (ocp_reg)
 			val = r8152_ocp_reg_read(tp, index);
 		else

@@ -8,27 +8,16 @@
 
 #define BUILD_SOC64_WRITE_SECREG(name, addr)				\
 	static inline void soc64_write_##name(const int offset,		\
-					      const int val,		\
-					      const int mask)		\
+					      const u32 val,		\
+					      const u32 mask)		\
 	{								\
 		void __iomem *iomem = IOMEM(addr);			\
 		soc64_set(iomem, offset, val, mask);			\
 	}
 
-static inline void soc64_set(void __iomem *addr, int offset, u32 val, int mask)
+static inline void soc64_set(void __iomem *addr, int offset, u32 val, u32 mask)
 {
-	u32 set_mask;
-
-	if (mask == 0xffffffff)
-		writel(val, addr + offset);
-	else {
-		set_mask = mask & val;
-
-		clrsetbits_le32(addr + offset, mask, set_mask);
-	}
-
-	pr_debug("%s: set 0x%p = 0x%08x & 0x%08x\n", __func__,
-		 addr + offset, val, mask);
+	clrsetbits_le32(addr + offset, mask, mask & val);
 }
 
 BUILD_SOC64_WRITE_SECREG(ccu, SOCFPGA_CCU_ADDRESS)

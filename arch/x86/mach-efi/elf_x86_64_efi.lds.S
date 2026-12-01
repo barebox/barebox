@@ -75,6 +75,13 @@ SECTIONS
 	. = ALIGN(4096);
 	.dynstr : { *(.dynstr) }
 	. = ALIGN(4096);
+
+	/* kallsyms uses _end as the upper bound when the size of the last
+	 * symbol is unknown. Sections below carry no loadable data, so the
+	 * location counter here is the end of the image.
+	 */
+	_end = .;
+
 	.ignored.reloc : {
 		*(.rela.reloc)
 		*(.eh_frame)

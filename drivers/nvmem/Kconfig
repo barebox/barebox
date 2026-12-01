@@ -117,8 +117,6 @@ config STARFIVE_OTP
 config NVMEM_ATMEL_SHA204A
 	bool "Support for Microchip / Atmel SHA accelerator OTP support"
 	depends on I2C
-	select CRC16
-	select BITREV
 	select NVMEM_ATMEL_I2C
 	help
 	  Microchip / Atmel SHA accelerator and RNG.
@@ -127,7 +125,8 @@ config NVMEM_ATMEL_SHA204A
 
 config NVMEM_ATMEL_I2C
 	bool
-	select BITREVERSE
+	select CRC16
+	select BITREV
 
 config TI_K3_OTP
 	bool "TI K3 OTP"

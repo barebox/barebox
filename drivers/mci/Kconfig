@@ -234,6 +234,7 @@ config MCI_TEGRA
 
 config MCI_ARASAN
 	bool "Arasan SDHCI Controller"
+	depends on COMMON_CLK
 	select MCI_SDHCI
 	help
 	  Enable this to support SD and MMC card read/write on systems with

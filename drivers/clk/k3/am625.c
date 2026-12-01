@@ -122,7 +122,7 @@ static const char * const main_usart0_fclk_sel_out0_parents[] = {
 static inline struct clk *k3_clk_divider(const char *name, const char *parent,
                 void __iomem *reg, u8 shift, u8 width, u32 flags, u32 div_flags)
 {
-        return clk_divider(name, parent, CLK_SET_RATE_PARENT, reg, shift, width, 0);
+	return clk_divider(name, parent, CLK_SET_RATE_PARENT, reg, shift, width, div_flags);
 }
 
 static inline struct clk *k3_clk_pll(const char *name, const char *parent,

@@ -36,5 +36,6 @@ config BOARD_WOLFVISION
 
 config BOARD_LXA
 	bool "LXA common board support" if COMPILE_TEST
+	depends on OFDEVICE
 	select TLV
 	select TLV_BAREBOX

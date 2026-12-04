@@ -34,7 +34,7 @@ config USB_EFI_IO_PROTOCOL
 
 config USB_OHCI
 	bool "OHCI driver"
-	depends on !MMU && HAS_DMA
+	depends on !MMU && HAS_DMA && !64BIT
 
 config USB_OHCI_AT91
 	depends on ARCH_AT91

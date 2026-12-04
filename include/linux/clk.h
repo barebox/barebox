@@ -397,6 +397,10 @@ struct clk {
 
 	struct clk **parents;
 	unsigned long flags;
+
+	/* set by the provider with clk_hw_set_rate_range() */
+	unsigned long min_rate;
+	unsigned long max_rate;
 };
 
 /**

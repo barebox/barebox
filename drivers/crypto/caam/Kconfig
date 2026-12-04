@@ -38,3 +38,12 @@ config CRYPTO_DEV_FSL_CAAM_RNG
 config FSL_CAAM_RNG_PBL_INIT
 	bool "Setup CAAM in EL3"
 	depends on ARCH_IMX8M
+
+config CRYPTO_DEV_FSL_CAAM_BLOB_GEN
+	def_bool BLOBGEN
+	depends on CRYPTO_DEV_FSL_CAAM
+	help
+	  The CAAM blob generator is an integral part of the CAAM driver
+	  and needs the blobgen core, but it must not be built when the
+	  CAAM driver itself is disabled, as it references CAAM internals.
+	  This hidden symbol expresses the conjunction of both.

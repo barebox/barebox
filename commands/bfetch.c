@@ -230,8 +230,10 @@ static void print_barebox_info(unsigned *line)
 
 	model = globalvar_get("model");
 	of_property_read_string(of_get_root_node(), "compatible", &compat);
-	if (compat)
+	if (compat && model)
 		print_line("Model", "%s (%s)", model, compat);
+	else if (compat)
+		print_line("Model", "%s", compat);
 	else if (model)
 		print_line("Model", "%s", model);
 

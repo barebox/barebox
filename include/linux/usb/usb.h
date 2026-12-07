@@ -497,8 +497,16 @@ enum usb_dr_mode {
 	USB_DR_MODE_OTG,
 };
 
+#if IS_ENABLED(CONFIG_USB)
 enum usb_device_speed of_usb_get_maximum_speed(struct device_node *np,
 		const char *propname);
+#else
+static inline enum usb_device_speed
+of_usb_get_maximum_speed(struct device_node *np, const char *propname)
+{
+	return USB_SPEED_UNKNOWN;
+}
+#endif
 
 int usb_register_otg_device(struct device *parent,
 			    int (*set_mode)(void *ctx, enum usb_dr_mode mode), void *ctx);

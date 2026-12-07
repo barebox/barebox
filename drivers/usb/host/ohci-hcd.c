@@ -189,7 +189,7 @@ static void pkt_print(struct urb_priv *purb, struct usb_device *dev,
 					(purb ? purb->actual_length : 0);
 			for (i = 0; i < 16 && i < len; i++)
 				printf(" %02x", ((__u8 *) buffer)[i]);
-			printf("%s\n", i < leni ? "..." : "");
+			printf("%s\n", i < len ? "..." : "");
 		}
 	}
 #endif

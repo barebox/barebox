@@ -148,11 +148,6 @@ static int at91_ohci_probe(struct device *dev)
 	if (ret < 0)
 		return ret;
 
-	/*
-	 * The USB host controller must remain in reset.
-	 */
-	writel(0, &ohci_at91->regs->control);
-
 	add_generic_device("ohci", DEVICE_ID_DYNAMIC, NULL, io->start,
 			   resource_size(io), IORESOURCE_MEM, NULL);
 

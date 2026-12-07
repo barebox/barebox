@@ -1834,6 +1834,9 @@ static int ohci_probe(struct device *dev)
 		return PTR_ERR(iores);
 	ohci->regs = IOMEM(iores->start);
 
+	/* Put the controller into reset until the host is started */
+	writel(0, &ohci->regs->control);
+
 	return usb_register_host(host);
 }
 

@@ -218,7 +218,12 @@ struct log_entry {
 extern struct list_head barebox_logbuf;
 
 extern void log_clean(unsigned int limit);
+
+#ifndef CONFIG_CONSOLE_NONE
 extern void log_set_max_messages(int max);
+#else
+static inline void log_set_max_messages(int max) {}
+#endif
 
 #define BAREBOX_LOG_PRINT_RAW		BIT(2)
 #define BAREBOX_LOG_DIFF_TIME		BIT(1)

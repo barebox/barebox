@@ -36,10 +36,10 @@ endif
 
 ifeq ($(CONFIG_CPU_BIG_ENDIAN),y)
 KBUILD_CPPFLAGS	+= -mbig-endian
-LD		+= -EB
+KBUILD_LDFLAGS	+= -EB
 else
 KBUILD_CPPFLAGS	+= -mlittle-endian
-LD		+= -EL
+KBUILD_LDFLAGS	+= -EL
 endif
 
 ifeq ($(CONFIG_ARM_MODULE_PLTS),y)

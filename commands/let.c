@@ -17,25 +17,26 @@ static void setvar(const char *name, const char *val)
 	setenv(name, val); /* return value is always 0 */
 }
 
-static arith_t run_arith(const char *s)
+static int run_arith(const char *s, arith_t *result)
 {
 	arith_state_t math_state;
-	arith_t result;
 
 	math_state.lookupvar = getenv;
 	math_state.setvar    = setvar;
 	math_state.endofname = arith_endofname;
 
-	result = arith(&math_state, s);
-	if (math_state.errmsg)
+	*result = arith(&math_state, s);
+	if (math_state.errmsg) {
 		printf("let: %s\n", math_state.errmsg);
+		return -EINVAL;
+	}
 
-	return result;
+	return 0;
 }
 
 static int do_let(int argc, char *argv[])
 {
-	arith_t i;
+	arith_t i = 0;
 
 	argv++;
 	if (!*argv) {
@@ -44,7 +45,8 @@ static int do_let(int argc, char *argv[])
 	}
 
 	do {
-		i = run_arith(*argv);
+		if (run_arith(*argv, &i))
+			return COMMAND_ERROR;
 	} while (*++argv);
 
 	return !i;

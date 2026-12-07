@@ -267,6 +267,9 @@ quiet_cmd_sha256sum ?= SHA     $@
 quiet_cmd_gzip = GZIP    $@
       cmd_gzip = cat $(real-prereqs) | $(KGZIP) -n -f -9 > $@
 
+%.gz: % FORCE
+	$(call if_changed,gzip)
+
 # Bzip2
 # ---------------------------------------------------------------------------
 
@@ -296,6 +299,9 @@ quiet_cmd_bzip2 = BZIP2   $@
 quiet_cmd_bzip2_with_size = BZIP2   $@
       cmd_bzip2_with_size = { cat $(real-prereqs) | $(KBZIP2) -9; $(size_append); } > $@
 
+%.bz2: % FORCE
+	$(call if_changed,bzip2_with_size)
+
 # Lzma
 # ---------------------------------------------------------------------------
 
@@ -311,12 +317,18 @@ quiet_cmd_lzo = LZO     $@
 quiet_cmd_lzo_with_size = LZO     $@
       cmd_lzo_with_size = { cat $(real-prereqs) | $(KLZOP) -9; $(size_append); } > $@
 
+%.lzo: % FORCE
+	$(call if_changed,lzo_with_size)
+
 quiet_cmd_lz4 = LZ4     $@
       cmd_lz4 = cat $(real-prereqs) | $(LZ4) -l -9 - - > $@
 
 quiet_cmd_lz4_with_size = LZ4     $@
       cmd_lz4_with_size = { cat $(real-prereqs) | $(LZ4) -l -9 - -; \
                   $(size_append); } > $@
+
+%.lz4: % FORCE
+	$(call if_changed,lz4_with_size)
 
 # Flat Image Tree (FIT)
 # This allows for packaging of a kernel and all devicetrees files, using

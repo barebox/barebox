@@ -211,7 +211,8 @@ static void print_header(unsigned *line)
 
 	logo(line);
 	printf(DARK_RED "%s" RESET "@" DARK_RED "%s" RESET "\n",
-		      globalvar_get("user"), globalvar_get("hostname"));
+		      globalvar_get("user") ?: "",
+		      globalvar_get("hostname") ?: "");
 	size += strlen(globalvar_get("user") ?: "");
 	size++;
 	size += strlen(globalvar_get("hostname") ?: "");

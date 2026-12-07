@@ -570,6 +570,8 @@ static void print_storage(unsigned *line)
 	struct string_list sl;
 	struct device *dev;
 
+	string_list_init(&sl);
+
 	if (IS_ENABLED(CONFIG_BLOCK)) {
 		for_each_block_device(blk) {
 			if (blk->type >= BLK_TYPE_COUNT)
@@ -578,17 +580,15 @@ static void print_storage(unsigned *line)
 			nblkdevs[blk->type]++;
 			blkdev_sizes[blk->type] += blk->num_blocks * BLOCKSIZE(blk);
 		}
-	}
 
-	string_list_init(&sl);
+		for (int i = 0; i < BLK_TYPE_COUNT; i++) {
+			if (!nblkdevs[i])
+				continue;
 
-	for (int i = 0; i < BLK_TYPE_COUNT; i++) {
-		if (!nblkdevs[i])
-			continue;
-
-		string_list_add_asprintf(&sl, "%ux %s (%s)", nblkdevs[i],
-					 blk_type_str(i),
-					 size_human_readable(blkdev_sizes[i]));
+			string_list_add_asprintf(&sl, "%ux %s (%s)", nblkdevs[i],
+						 blk_type_str(i),
+						 size_human_readable(blkdev_sizes[i]));
+		}
 	}
 
 	if (print_string_list("Block devices", &sl, ", "))

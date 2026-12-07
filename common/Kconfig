@@ -439,8 +439,15 @@ config BAREBOX_MEMORY_OFFSET
 
 config SCRATCH_SIZE
 	hex
+	default 0x80000 if ARCH_ROCKCHIP_ATF_PASS_FDT
 	default 0x8000
 	prompt "Scratch size"
+	help
+	  Size of the scratch area below the OP-TEE region.
+
+	  Rockchip boards that pass a device tree to TF-A keep the FDT in
+	  this area, so the value must be at least as large as
+	  ARCH_ROCKCHIP_ATF_FDT_SIZE plus the rest of the scratch structure.
 
 config MALLOC_ALIGNMENT
 	hex

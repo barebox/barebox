@@ -186,7 +186,7 @@ static int arc_emac_open(struct eth_device *edev)
 		unsigned int *last_rx_bd = &priv->last_rx_bd;
 		struct arc_emac_bd *rxbd = &priv->rxbd[*last_rx_bd];
 
-		rxbd->data = cpu_to_le32(rxbuf);
+		rxbd->data = cpu_to_le32((unsigned long)rxbuf);
 
 		/* Return ownership to EMAC */
 		dma_sync_single_for_device(edev->parent, (unsigned long)rxbuf, PKTSIZE,
@@ -242,7 +242,7 @@ static int arc_emac_send(struct eth_device *edev, void *data, int length)
 
 	dma_sync_single_for_device(edev->parent, (unsigned long)data, length, DMA_TO_DEVICE);
 
-	bd->data = cpu_to_le32(data);
+	bd->data = cpu_to_le32((unsigned long)data);
 	bd->info = cpu_to_le32(FOR_EMAC | FIRST_OR_LAST_MASK | length);
 	arc_reg_set(priv, R_STATUS, TXPL_MASK);
 

@@ -1829,14 +1829,12 @@ static int ohci_probe(struct device *dev)
 	if (!ohci->ohci_dev)
 		return -ENOMEM;
 
-	usb_register_host(host);
-
 	iores = dev_request_mem_resource(dev, 0);
 	if (IS_ERR(iores))
 		return PTR_ERR(iores);
 	ohci->regs = IOMEM(iores->start);
 
-	return 0;
+	return usb_register_host(host);
 }
 
 static struct driver ohci_driver = {

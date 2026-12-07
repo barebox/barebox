@@ -351,6 +351,12 @@ static const char* noinline arith_apply(arith_state_t *math_state, operator op,
 		/* Binary operators need two arguments */
 		if (top_of_stack == numstack)
 			goto err;
+		/*
+		 * Erase the var name of the right operand, it is just
+		 * a number now
+		 */
+		free(top_of_stack->var);
+		top_of_stack->var = NULL;
 		/* ...and they pop one */
 		NUMPTR = top_of_stack; /* this decrements NUMPTR */
 
@@ -751,6 +757,10 @@ err:
 	errmsg = "arithmetic syntax error";
 err_with_custom_msg:
 ret:
+	if (numstack) {
+		while (numstackptr != numstack)
+			free((--numstackptr)->var);
+	}
 	free(stack);
 	free(numstack);
 	math_state->errmsg = errmsg;

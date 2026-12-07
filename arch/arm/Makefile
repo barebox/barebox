@@ -95,6 +95,15 @@ AFLAGS_AUTOIT	:=$(call as-option,-Wa$(comma)-mimplicit-it=always,-Wa$(comma)-mau
 AFLAGS_NOWARN	:=$(call as-option,-Wa$(comma)-mno-warn-deprecated,-Wa$(comma)-W)
 CFLAGS_THUMB2	:=-mthumb $(AFLAGS_AUTOIT) $(AFLAGS_NOWARN)
 AFLAGS_THUMB2	:=$(CFLAGS_THUMB2) -Wa$(comma)-mthumb
+
+# In Thumb-2 mode r7 is the frame pointer of the AAPCS stack frame, so the
+# compiler rejects any attempt to pin a variable to it ("r7 cannot be used in
+# 'asm' here"). arm-smccc.h pins the seventh SMCCC argument to r7, so the
+# SMCCC and SCMI code does not build in Thumb-2 mode unless the frame pointer
+# is omitted. Linux solves the same conflict by making its frame pointer
+# unwinder depend on !THUMB2_KERNEL; FRAME_POINTER is not user selectable on
+# 32-bit ARM here, so omitting the frame pointer is enough.
+KBUILD_CFLAGS	+=-fomit-frame-pointer
 endif
 
 KBUILD_CPPFLAGS += $(CFLAGS_ABI-y) $(arch-y) $(tune-y)

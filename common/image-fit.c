@@ -946,66 +946,60 @@ static int fit_find_compatible_unit(struct fit_handle *handle,
 							      struct device_node *config))
 {
 	struct device_node *child = NULL, *dflt = NULL, *best = NULL;
-	struct device_node *barebox_root;
-	int best_score = 0;
-	const char *machine, *dfltname = NULL;
+	struct string_list *compatibles;
+	struct string_list *entry;
+	const char *dfltname = NULL;
 	bool dflt_pending = false;
-	int ret;
+	int score, best_score;
 
-	if (!of_property_read_string(conf_node, "default", &dfltname)) {
+	if (!of_property_read_string(conf_node, "default", &dfltname))
 		dflt = fit_get_child_by_name_exact(conf_node, dfltname);
+
+	compatibles = bootm_machine_compatibles();
+	string_list_for_each_entry(entry, compatibles) {
+		best_score = 0;
 		if (dflt)
 			dflt_pending = true;
-	}
 
-	barebox_root = of_get_root_node();
-	if (!barebox_root)
-		goto default_unit;
+		for_each_child_of_node(conf_node, child) {
 
-	ret = of_property_read_string(barebox_root, "compatible", &machine);
-	if (ret)
-		goto default_unit;
+			if (child == dflt)
+				dflt_pending = false;
 
-	for_each_child_of_node(conf_node, child) {
-		int score;
+			if (config_node_valid && !config_node_valid(handle, child))
+				continue;
 
-		if (child == dflt)
-			dflt_pending = false;
+			score = of_device_is_compatible(child, entry->str);
 
-		if (config_node_valid && !config_node_valid(handle, child))
-			continue;
+			if (!score)
+				score = fit_fdt_is_compatible(handle, child, entry->str);
 
-		score = of_device_is_compatible(child, machine);
+			if (!score)
+				continue;
 
-		if (!score)
-			score = fit_fdt_is_compatible(handle, child, machine);
+			/*
+			 * A FIT may carry one base devicetree plus a number of
+			 * overlay combinations with multiple configurations matching the
+			 * board equally well. Allow the image author to influences who
+			 * wins ties by means of the default property.
+			 */
+			if (score > best_score || (score == best_score && child == dflt)) {
+				best_score = score;
+				best = child;
+			}
 
-		if (!score)
-			continue;
-
-		/*
-		 * A FIT may carry one base devicetree plus a number of
-		 * overlay combinations with multiple configurations matching the
-		 * board equally well. Allow the image author to influences who
-		 * wins ties by means of the default property.
-		 */
-		if (score > best_score || (score == best_score && child == dflt)) {
-			best_score = score;
-			best = child;
+			/* Nothing left to walk into that could do better */
+			if (best_score == OF_DEVICE_COMPATIBLE_MAX_SCORE && !dflt_pending)
+				break;
 		}
 
-		/* Nothing left to walk into that could do better */
-		if (best_score == OF_DEVICE_COMPATIBLE_MAX_SCORE && !dflt_pending)
-			break;
+		if (best) {
+			*unit = best->name;
+			pr_info("matching unit '%s' found\n", *unit);
+			return 0;
+		}
 	}
 
-	if (best) {
-		*unit = best->name;
-		pr_info("matching unit '%s' found\n", *unit);
-		return 0;
-	}
-
-default_unit:
 	pr_info("No match found. Trying default.\n");
 	if (!dflt) {
 		if (dfltname)

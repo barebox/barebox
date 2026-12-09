@@ -50,7 +50,6 @@ SECTIONS
 	.rodata : {
 		*(.rodata);
 		*(.rodata.*)
-		*(.bbenv.rodata.*)
 		RO_DATA_SECTION
 	} > ram
 

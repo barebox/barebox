@@ -25,7 +25,9 @@ static void flush_cacheable_pages(void *start, size_t size)
 {
 	/*
 	 * 64 bit, so that stepping beyond the last block of a 32 bit
-	 * address space doesn't wrap
+	 * address space doesn't wrap. The ends are exclusive, the first
+	 * address behind a range, which fits for a region at the end of
+	 * a 32 bit address space as well.
 	 */
 	u64 flush_start = ~0ULL, flush_end = ~0ULL;
 	u64 region_start, region_end;
@@ -36,7 +38,7 @@ static void flush_cacheable_pages(void *start, size_t size)
 		return;
 
 	region_start = PAGE_ALIGN_DOWN((ulong)start);
-	region_end = PAGE_ALIGN(region_start + size) - 1;
+	region_end = PAGE_ALIGN(region_start + size);
 
 	ttb = get_ttb();
 
@@ -71,7 +73,7 @@ static void flush_cacheable_pages(void *start, size_t size)
 		 * If we recorded any area before, let's flush it now
 		 */
 		if (flush_start != ~0ULL)
-			dma_flush_range_end(flush_start, flush_end);
+			dma_flush_range_end(flush_start, flush_end - 1);
 
 		/* and start the new contiguous flush area with this page */
 		flush_start = addr;
@@ -80,5 +82,5 @@ static void flush_cacheable_pages(void *start, size_t size)
 
 	/* The previous loop won't flush the last cached range, so do it here */
 	if (flush_start != ~0ULL)
-		dma_flush_range_end(flush_start, flush_end);
+		dma_flush_range_end(flush_start, flush_end - 1);
 }

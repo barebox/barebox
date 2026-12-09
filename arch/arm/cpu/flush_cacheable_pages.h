@@ -23,8 +23,12 @@
  */
 static void flush_cacheable_pages(void *start, size_t size)
 {
-	mmu_addr_t flush_start = ~0UL, flush_end = ~0UL;
-	mmu_addr_t region_start, region_end;
+	/*
+	 * 64 bit, so that stepping beyond the last block of a 32 bit
+	 * address space doesn't wrap
+	 */
+	u64 flush_start = ~0ULL, flush_end = ~0ULL;
+	u64 region_start, region_end;
 	size_t block_size;
 	mmu_addr_t *ttb;
 
@@ -44,7 +48,7 @@ static void flush_cacheable_pages(void *start, size_t size)
 	 * windows being remapped being small, the overhead compared to
 	 * actually flushing the ranges isn't too significant.
 	 */
-	for (mmu_addr_t addr = region_start; addr < region_end; addr += block_size) {
+	for (u64 addr = region_start; addr < region_end; addr += block_size) {
 		unsigned level;
 		mmu_addr_t *pte = find_pte(ttb, addr, &level);
 
@@ -66,7 +70,7 @@ static void flush_cacheable_pages(void *start, size_t size)
 		 * We don't have a previous contiguous flush area to append to.
 		 * If we recorded any area before, let's flush it now
 		 */
-		if (flush_start != ~0UL)
+		if (flush_start != ~0ULL)
 			dma_flush_range_end(flush_start, flush_end);
 
 		/* and start the new contiguous flush area with this page */
@@ -75,6 +79,6 @@ static void flush_cacheable_pages(void *start, size_t size)
 	}
 
 	/* The previous loop won't flush the last cached range, so do it here */
-	if (flush_start != ~0UL)
+	if (flush_start != ~0ULL)
 		dma_flush_range_end(flush_start, flush_end);
 }

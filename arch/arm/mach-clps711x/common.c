@@ -144,8 +144,4 @@ static struct driver clps711x_bus_driver = {
 	.of_compatible = DRV_OF_COMPAT(clps711x_bus_dt_ids),
 };
 
-static int __init clps711x_bus_init(void)
-{
-	return platform_driver_register(&clps711x_bus_driver);
-}
-core_initcall(clps711x_bus_init);
+core_platform_driver(clps711x_bus_driver);

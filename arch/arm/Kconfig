@@ -91,17 +91,6 @@ config ARCH_AT91
 	select HAVE_CLK
 	select COMMON_CLK_AT91 if COMMON_CLK_OF_PROVIDER
 
-config ARCH_CLPS711X
-	bool "Cirrus Logic EP711x/EP721x/EP731x"
-	depends on 32BIT
-	select CLOCKSOURCE_CLPS711X
-	select COMMON_CLK
-	select COMMON_CLK_OF_PROVIDER
-	select CPU_32v4T
-	select GPIOLIB
-	select HAS_DEBUG_LL
-	select MFD_SYSCON
-
 config ARCH_MVEBU
 	bool "Marvell EBU platforms"
 	depends on 32BIT
@@ -148,6 +137,24 @@ config ARCH_ZYNQ
 	select GPIOLIB
 
 endchoice
+
+config ARCH_CLPS711X
+	bool "Cirrus Logic EP711x/EP721x/EP731x"
+	depends on 32BIT
+	depends on ARCH_MULTIARCH
+	select CLOCKSOURCE_CLPS711X
+	select COMMON_CLK
+	select COMMON_CLK_OF_PROVIDER
+	select CPU_32v4T
+	select GPIOLIB
+	select HAS_DEBUG_LL
+	select MFD_SYSCON
+
+	help
+	  This enables support for the Cirrus Logic EP711x, EP721x and EP731x
+	  ARM720T based SoCs. The SoCs are single core, use an ARMv4T CPU core
+	  and are found on a number of older embedded boards such as the
+	  CLEP7212 and the EDB7211.
 
 config ARCH_ARM64_VIRT
 	bool "ARM64 QEMU Virt board"

@@ -17,11 +17,13 @@
 #include <globalvar.h>
 #include <init.h>
 #include <environment.h>
+#include <linux/ctype.h>
 #include <linux/stat.h>
 #include <magicvar.h>
 #include <zero_page.h>
 #include <security/config.h>
 #include <security/policy.h>
+#include <stringlist.h>
 
 static LIST_HEAD(handler_list);
 static struct sconfig_notifier_block sconfig_notifier;
@@ -861,11 +863,89 @@ static const char * const bootm_efi_loader_mode_names[] = {
 	[BOOTM_EFI_REQUIRED] = "required",
 };
 
+static struct string_list bootm_of_machine_compatibles;
+static int bootm_of_machine_compatible_idx = 1;
+
+static int bootm_of_compatibles_set(struct bobject *bobj, struct param_d *p,
+				    const char *val)
+{
+	char *compatible;
+	const char *n;
+	u16 idx;
+	int ret;
+
+	n = compatible = xstrdup(val);
+
+	// Case A: Accept a unsignend number which limit the search depth in the
+	// root device tree compatible list.
+	ret = kstrtou16(compatible, 10, &idx);
+	if (ret == 0) {
+		bootm_of_machine_compatible_idx = idx;
+		return ret;
+	}
+	if (ret == -ERANGE)
+		return ret;
+
+	// Reserve values with the pattern '^d+\:'
+	for (; *n; n++) {
+		if (isdigit(*n))
+			continue;
+		if (*n == ':')
+			return -EINVAL;
+		else
+			break;
+	}
+
+	// Case B: Build a list of custom compatibles
+	bootm_of_machine_compatible_idx = INT_MIN;
+	string_list_reinit(&bootm_of_machine_compatibles);
+
+	while ((n = strsep_unescaped(&compatible, " ", NULL))) {
+		if (!*n)
+			continue;
+
+		string_list_add(&bootm_of_machine_compatibles, n);
+	}
+
+	return 0;
+}
+
+static const char *bootm_of_compatible_get(struct bobject *bobj,
+					   struct param_d *p)
+{
+	return string_list_join(bootm_machine_compatibles(), " ");
+}
+
+struct string_list *bootm_machine_compatibles(void)
+{
+	int idx = bootm_of_machine_compatible_idx;
+	const char *machine;
+	struct property *p;
+
+	// Case A: Build the compatible list from the root device tree
+	if (idx >= 0) {
+		string_list_reinit(&bootm_of_machine_compatibles);
+		of_property_for_each_string(of_get_root_node(), "compatible", p,
+					    machine) {
+			if (idx == 0)
+				break;
+			idx--;
+			string_list_add(&bootm_of_machine_compatibles, machine);
+		}
+	}
+
+	// Case B: Return the custom list of compatibles
+	return &bootm_of_machine_compatibles;
+}
+
 static int bootm_init(void)
 {
 	globalvar_add_simple("bootm.image", NULL);
 	globalvar_add_simple("bootm.image.loadaddr", NULL);
 	globalvar_add_simple("bootm.oftree", NULL);
+	string_list_init(&bootm_of_machine_compatibles);
+	globalvar_add_param("bootm.of_machine_compatible",
+			    bootm_of_compatibles_set, bootm_of_compatible_get);
 	globalvar_add_simple("bootm.root_dev", NULL);
 	globalvar_add_simple("bootm.root_param", "root");
 	globalvar_add_simple("bootm.tee", NULL);
@@ -912,6 +992,7 @@ BAREBOX_MAGICVAR(global.bootm.image.loadaddr, "bootm default boot image loadaddr
 BAREBOX_MAGICVAR(global.bootm.initrd, "bootm default initrd");
 BAREBOX_MAGICVAR(global.bootm.initrd.loadaddr, "bootm default initrd loadaddr");
 BAREBOX_MAGICVAR(global.bootm.oftree, "bootm default oftree");
+BAREBOX_MAGICVAR(global.bootm.of_machine_compatible, "bootm default of machine compatible");
 BAREBOX_MAGICVAR(global.bootm.dryrun, "bootm default dryrun level");
 BAREBOX_MAGICVAR(global.bootm.verify, "bootm default verify level");
 #ifdef CONFIG_EFI_LOADER

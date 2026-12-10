@@ -17,6 +17,7 @@
 #include <linux/stat.h>
 #include <linux/list.h>
 #include <linux/err.h>
+#include <stringlist.h>
 #include <uapi/spec/dps.h>
 #include <boot.h>
 
@@ -322,13 +323,13 @@ static int blspec_have_entry(struct bootentries *bootentries, const char *path)
  */
 static bool entry_is_of_compatible(struct blspec_entry *entry)
 {
+	struct string_list *compatibles;
+	struct string_list *compat;
 	const char *devicetree;
 	const char *abspath;
 	int ret;
-	struct device_node *barebox_root;
 	size_t size;
 	void *fdt;
-	const char *compat;
 	char *filename;
 
 	/* If the entry doesn't specify a devicetree we are compatible */
@@ -339,36 +340,34 @@ static bool entry_is_of_compatible(struct blspec_entry *entry)
 	if (!strcmp(devicetree, "none"))
 		return true;
 
-	/* If we don't have a root node with a compatible, every entry is compatible */
-	barebox_root = of_get_root_node();
-	if (!barebox_root)
+	compatibles = bootm_machine_compatibles();
+	/* If we don't have compatibles, every entry is compatible */
+	if (string_list_empty(compatibles))
 		return true;
 
-	ret = of_property_read_string(barebox_root, "compatible", &compat);
-	if (ret)
-		return true;
+	string_list_for_each_entry(compat, compatibles) {
+		if (entry->rootpath)
+			abspath = entry->rootpath;
+		else
+			abspath = "";
 
-	if (entry->rootpath)
-		abspath = entry->rootpath;
-	else
-		abspath = "";
+		filename = basprintf("%s/%s", abspath, devicetree);
 
-	filename = basprintf("%s/%s", abspath, devicetree);
+		fdt = read_file(filename, &size);
+		if (!fdt) {
+			ret = false;
+			goto out;
+		}
 
-	fdt = read_file(filename, &size);
-	if (!fdt) {
+		if (fdt_machine_is_compatible(fdt, size, compat->str)) {
+			ret = true;
+			goto out;
+		}
+
+		pr_info("ignoring entry with incompatible devicetree: %s\n", devicetree);
+
 		ret = false;
-		goto out;
 	}
-
-	if (fdt_machine_is_compatible(fdt, size, compat)) {
-		ret = true;
-		goto out;
-	}
-
-	pr_info("ignoring entry with incompatible devicetree: %s\n", devicetree);
-
-	ret = false;
 
 out:
 	free(fdt);

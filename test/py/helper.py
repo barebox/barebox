@@ -201,6 +201,29 @@ def skip_disabled(config, *options):
             pytest.skip("skipping test due to disabled " + (",".join(undefined)) + " dependency")
 
 
+def set_of_machine_compatible(barebox, value):
+    barebox.run_check(f'global.bootm.of_machine_compatible="{value}"')
+
+
+def get_of_machine_compatible(barebox):
+    [line] = barebox.run_check('echo "[${global.bootm.of_machine_compatible}]"')
+    assert line.startswith("[") and line.endswith("]"), line
+    value = line[1:-1]
+    return value.split() if value else []
+
+
+def get_root_compatibles(barebox):
+    compatibles = of_get_property(barebox, "/compatible")
+
+    if not compatibles:
+        return []
+
+    if isinstance(compatibles, str):
+        return [compatibles]
+
+    return compatibles
+
+
 def parse_ppm(path):
     """Parse a PPM P6 (binary) image file.
 

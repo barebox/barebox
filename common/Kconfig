@@ -728,7 +728,7 @@ config BOOT_OVERRIDE
 
 config BOOT_DEVBOOT
 	bool "Support devboot"
-	depends on BOOT_OVERRIDE && SHELL_HUSH && BOOTM_OPTIONAL_SIGNED_IMAGES
+	depends on BOOT_OVERRIDE && SHELL_HUSH && BOOTM_ALLOW_UNSIGNED_IMAGES
 	default y
 	help
 	  Add a -D option to the boot command and a global.boot.devboot

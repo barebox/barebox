@@ -12,12 +12,15 @@ dtb=$2
 name=$(basename "$dtb" .dtb)
 guard=__${name//[^a-zA-Z0-9]/_}_PATHS_H
 
-labels=$("$fdtget" -p "$dtb" /__symbols__)
+labels=($("$fdtget" -p "$dtb" /__symbols__))
 
 args=()
-for label in $labels; do
+for label in "${labels[@]}"; do
 	args+=(/__symbols__ "$label")
 done
+
+out=$("$fdtget" -t s "$dtb" "${args[@]}")
+mapfile -t paths <<< "$out"
 
 cat <<-EOF
 	/* SPDX-License-Identifier: GPL-2.0-only */
@@ -40,11 +43,9 @@ cat <<-EOF
 
 EOF
 
-"$fdtget" -t s "$dtb" "${args[@]}" |
-	paste -d '\t' <(printf '%s\n' $labels) - |
-	while IFS=$'\t' read -r label path; do
-		printf '#define __BASE_PATH_%s\t%s\n' "$label" "$path"
-	done | sort
+for i in "${!labels[@]}"; do
+	printf '#define __BASE_PATH_%s\t%s\n' "${labels[i]}" "${paths[i]}"
+done | sort
 
 echo
 echo "#endif"

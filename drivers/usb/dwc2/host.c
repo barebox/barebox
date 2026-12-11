@@ -483,8 +483,8 @@ static int dwc2_submit_int_msg(struct usb_device *udev, unsigned long pipe,
 					 buffer, len);
 		if (ret != -EAGAIN)
 			return ret;
-		if (is_timeout(start, USB_CNTL_TIMEOUT * MSECOND)) {
-			dwc2_err(dwc2, "Timeout on interrupt endpoint\n");
+		if (is_timeout(start, interval * MSECOND)) {
+			dwc2_dbg(dwc2, "Timeout on interrupt endpoint\n");
 			return -ETIMEDOUT;
 		}
 	}

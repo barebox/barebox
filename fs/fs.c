@@ -915,6 +915,10 @@ static void fs_remove(struct device *dev)
 	if (fsdev->vfsmount.mountpoint)
 		fsdev->vfsmount.mountpoint->d_flags &= ~DCACHE_MOUNTED;
 
+	/* the working directory is freed below, so move it to the root */
+	if (cwd_mnt == &fsdev->vfsmount)
+		chdir("/");
+
 	dentry_delete_subtree(sb, sb->s_root);
 
 	list_for_each_entry_safe(inode, tmp, &sb->s_inodes, i_sb_list)

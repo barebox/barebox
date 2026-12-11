@@ -101,11 +101,11 @@ static int __init w1_gpio_probe(struct device *dev)
 		goto free_master;
 
 	if (gpio_is_valid(pdata->ext_pullup_enable_pin)) {
-		err = gpio_request(pdata->pin, "w1 pullup");
+		err = gpio_request(pdata->ext_pullup_enable_pin, "w1 pullup");
 		if (err < 0)
 			goto free_gpio;
 
-		gpio_direction_output(pdata->pin, 0);
+		gpio_direction_output(pdata->ext_pullup_enable_pin, 0);
 	}
 
 	master->data = pdata;

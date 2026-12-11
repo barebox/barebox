@@ -145,15 +145,28 @@ static int cramfs_read_file(struct inode *inode, unsigned long offset,
 		}
 
 		if (priv->curr_base < 0 || priv->curr_base != base) {
+			uint32_t end;
 
-			ret = cdev_read(priv->cdev, cramfs_read_buf, 4096, base, 0);
+			/* the block pointer points to the end of the block */
+			ret = cdev_read(priv->cdev, &end, 4,
+					OFFSET(inode) + blocknr * 4, 0);
 			if (ret < 0)
 				return ret;
+			if (ret != 4 || end < base ||
+			    end - base > sizeof(cramfs_read_buf))
+				return -EIO;
+
+			ret = cdev_read(priv->cdev, cramfs_read_buf, end - base,
+					base, 0);
+			if (ret < 0)
+				return ret;
+			if (ret != end - base)
+				return -EIO;
 
 			/* priv->buf won't hold the cached block anymore */
 			priv->curr_base = -1;
 			priv->curr_block_len = cramfs_uncompress_block(priv->buf, 4096,
-					cramfs_read_buf, 4096);
+					cramfs_read_buf, ret);
 			if (priv->curr_block_len <= 0)
 				break;
 

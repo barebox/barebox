@@ -68,6 +68,11 @@ static struct usb_configuration config = {
 
 struct f_multi_opts *gadget_multi_opts;
 
+/* "MSFT100" in UTF-16LE */
+static const u8 multi_qw_sign[OS_STRING_QW_SIGN_LEN] = {
+	'M', 0, 'S', 0, 'F', 0, 'T', 0, '1', 0, '0', 0, '0', 0,
+};
+
 static int multi_bind_simple(const char *name,
 			     struct usb_function_instance **fi,
 			     struct usb_function **f)
@@ -235,6 +240,16 @@ static int multi_bind(struct usb_composite_dev *cdev)
 		return ret;
 
 	if (fastboot_has_exports(gadget_multi_opts)) {
+		/*
+		 * Microsoft OS string descriptor: makes Windows ask for the
+		 * WINUSB compatible ID of the fastboot interface, so it binds
+		 * WinUSB without a driver package (same values as U-Boot).
+		 */
+		cdev->use_os_string = 1;
+		cdev->b_vendor_code = 0x40;
+		memcpy(cdev->qw_sign, multi_qw_sign, OS_STRING_QW_SIGN_LEN);
+		cdev->os_desc_config = &config;
+
 		printf("%s: creating Fastboot function\n", __func__);
 		ret = multi_bind_fastboot(cdev);
 		if (ret)

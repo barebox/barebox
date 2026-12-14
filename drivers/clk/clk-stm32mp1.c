@@ -494,7 +494,6 @@ static struct clk_hw *_get_stm32_mux(struct device *dev, void __iomem *base,
 		mmux->mux.lock = lock;
 		mmux->mmux = cfg->mmux;
 		mux_hw = &mmux->mux.hw;
-		cfg->mmux->hws[cfg->mmux->nbr_clk++] = mux_hw;
 
 	} else {
 		mux = kzalloc(sizeof(*mux), GFP_KERNEL);
@@ -617,7 +616,7 @@ clk_stm32_register_composite(struct device *dev,
 			     unsigned long flags, spinlock_t *lock)
 {
 	const struct clk_ops *mux_ops, *div_ops, *gate_ops;
-	struct clk_hw *mux_hw, *div_hw, *gate_hw;
+	struct clk_hw *mux_hw, *div_hw, *gate_hw, *hw;
 
 	mux_hw = NULL;
 	div_hw = NULL;
@@ -659,9 +658,14 @@ clk_stm32_register_composite(struct device *dev,
 		}
 	}
 
-	return clk_hw_register_composite(dev, name, parent_names, num_parents,
+	hw = clk_hw_register_composite(dev, name, parent_names, num_parents,
 				       mux_hw, mux_ops, div_hw, div_ops,
 				       gate_hw, gate_ops, flags);
+
+	if (!IS_ERR(hw) && cfg->mux && cfg->mux->mmux)
+		cfg->mux->mmux->hws[cfg->mux->mmux->nbr_clk++] = hw;
+
+	return hw;
 }
 
 #define to_clk_mgate(_gate) container_of(_gate, struct stm32_clk_mgate, gate)
@@ -705,7 +709,23 @@ static int clk_mmux_get_parent(struct clk_hw *hw)
 
 static int clk_mmux_set_parent(struct clk_hw *hw, u8 index)
 {
-	return clk_mux_ops.set_parent(hw, index);
+	struct clk_mux *mux = to_clk_mux(hw);
+	struct stm32_clk_mmux *clk_mmux = to_clk_mmux(mux);
+	struct clk_hw *hwp;
+	int ret, n;
+
+	ret = clk_mux_ops.set_parent(hw, index);
+	if (ret)
+		return ret;
+
+	hwp = clk_hw_get_parent_by_index(hw, index);
+
+	/* hws[] holds the composites, hw is the mux inside one of them */
+	for (n = 0; n < clk_mmux->mmux->nbr_clk; n++)
+		if (to_clk_composite(clk_mmux->mmux->hws[n])->mux_hw != hw)
+			clk_hw_reparent(clk_mmux->mmux->hws[n], hwp);
+
+	return 0;
 }
 
 static const struct clk_ops clk_mmux_ops = {

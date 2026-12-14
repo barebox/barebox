@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
 #include <common.h>
+#include <linux/clk.h>
 #include <linux/list.h>
 #include <notifier.h>
 
@@ -60,5 +61,7 @@ int clock_unregister_client(struct notifier_block *nb)
  */
 int clock_notifier_call_chain(void)
 {
+	clk_invalidate_parents();
+
 	return notifier_call_chain(&clock_notifier_list, 0, NULL);
 }

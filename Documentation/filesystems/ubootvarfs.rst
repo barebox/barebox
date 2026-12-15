@@ -17,14 +17,18 @@ as:
 
 Each variable is a file in the root directory. Variables whose name
 cannot be a file name, because it contains a ``/`` or is ``.`` or
-``..``, are not listed, but are kept in the environment unchanged.
+``..``, are not listed. Such records, records without ``=`` and
+unterminated data would be written back without a file to remove them
+through, so an environment holding any of them is mounted read-only.
 
 However the filesystem can be explicitly mounted with the following
 command:
 
 .. code-block:: console
 
-  barebox:/ mount -t ubootvarfs /dev/device /mnt/path
+  barebox:/ mount -t ubootvarfs /dev/ubootvar0 /mnt/path
+
+Only U-Boot environment data devices can be mounted this way.
 
 **NOTE** Current implementation of the filesystem driver uses lazy
 synchronization, any changes made to the environment will not be

@@ -145,15 +145,28 @@ static int cramfs_read_file(struct inode *inode, unsigned long offset,
 		}
 
 		if (priv->curr_base < 0 || priv->curr_base != base) {
+			uint32_t end;
 
-			ret = cdev_read(priv->cdev, cramfs_read_buf, 4096, base, 0);
+			/* the block pointer points to the end of the block */
+			ret = cdev_read(priv->cdev, &end, 4,
+					OFFSET(inode) + blocknr * 4, 0);
 			if (ret < 0)
 				return ret;
+			if (ret != 4 || end < base ||
+			    end - base > sizeof(cramfs_read_buf))
+				return -EIO;
+
+			ret = cdev_read(priv->cdev, cramfs_read_buf, end - base,
+					base, 0);
+			if (ret < 0)
+				return ret;
+			if (ret != end - base)
+				return -EIO;
 
 			/* priv->buf won't hold the cached block anymore */
 			priv->curr_base = -1;
 			priv->curr_block_len = cramfs_uncompress_block(priv->buf, 4096,
-					cramfs_read_buf, 4096);
+					cramfs_read_buf, ret);
 			if (priv->curr_block_len <= 0)
 				break;
 
@@ -286,6 +299,30 @@ static struct inode *get_cramfs_inode(struct super_block *sb,
 	return inode;
 }
 
+/* read a directory entry and its name, return the name's padded length */
+static int cramfs_read_dirent(struct cramfs_priv *priv,
+			      struct cramfs_inode *de, loff_t pos)
+{
+	int namelen;
+	ssize_t ret;
+
+	ret = cdev_read(priv->cdev, de, sizeof(*de), pos, 0);
+	if (ret < 0)
+		return ret;
+	if (ret != sizeof(*de))
+		return -EIO;
+
+	namelen = de->namelen << 2;
+
+	ret = cdev_read(priv->cdev, de + 1, namelen, pos + sizeof(*de), 0);
+	if (ret < 0)
+		return ret;
+	if (ret != namelen)
+		return -EIO;
+
+	return namelen;
+}
+
 static struct dentry *cramfs_lookup(struct inode *dir, struct dentry *dentry,
 				    unsigned int flags)
 {
@@ -302,21 +339,15 @@ static struct dentry *cramfs_lookup(struct inode *dir, struct dentry *dentry,
 		char *name;
 		int namelen, retval;
 		int dir_off = OFFSET(dir) + offset;
-		ssize_t ret;
 
-		ret = cdev_read(priv->cdev, de, sizeof(*de) + CRAMFS_MAXPATHLEN, dir_off, 0);
-		if (ret < 0) {
-			inode = ERR_PTR(ret);
+		namelen = cramfs_read_dirent(priv, de, dir_off);
+		if (namelen < 0) {
+			inode = ERR_PTR(namelen);
 			goto out;
 		}
 
 		name = (char *)(de + 1);
 
-		namelen = de->namelen << 2;
-		if (ret < (ssize_t)(sizeof(*de) + namelen)) {
-			inode = ERR_PTR(-EIO);
-			goto out;
-		}
 		offset += sizeof(*de) + namelen;
 
 		/* Quick check that the name is roughly the right length */
@@ -399,12 +430,10 @@ static int cramfs_iterate(struct file *file, struct dir_context *ctx)
 		ino_t ino;
 		umode_t mode;
 		int namelen;
-		ssize_t len;
 
-		len = cdev_read(priv->cdev, de, sizeof(*de) + CRAMFS_MAXPATHLEN,
-				OFFSET(dir) + offset, 0);
-		if (len < 0) {
-			ret = len;
+		namelen = cramfs_read_dirent(priv, de, OFFSET(dir) + offset);
+		if (namelen < 0) {
+			ret = namelen;
 			goto out;
 		}
 		name = (char *)(de + 1);
@@ -414,11 +443,6 @@ static int cramfs_iterate(struct file *file, struct dir_context *ctx)
 		 * and the name padded out to 4-byte boundaries
 		 * with zeroes.
 		 */
-		namelen = de->namelen << 2;
-		if (len < (ssize_t)(sizeof(*de) + namelen)) {
-			ret = -EIO;
-			goto out;
-		}
 		memcpy(buf, name, namelen);
 		ino = cramino(de, OFFSET(dir) + offset);
 		mode = de->mode;

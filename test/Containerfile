@@ -41,6 +41,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 	pkg-config \
 	squashfs-tools \
 	util-linux \
+	util-linux-extra \
 	wget \
 	qemu-system-arm \
 	qemu-system-misc \

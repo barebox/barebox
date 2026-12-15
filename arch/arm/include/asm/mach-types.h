@@ -89,18 +89,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_versatile_pb()	(0)
 #endif
 
-#ifdef CONFIG_MACH_CSB337
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_CSB337
-# endif
-# define machine_is_csb337()	(machine_arch_type == MACH_TYPE_CSB337)
-#else
-# define machine_is_csb337()	(0)
-#endif
-
 #ifdef CONFIG_MACH_SCB9328
 # ifdef machine_arch_type
 #  undef machine_arch_type
@@ -185,18 +173,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_pm9263()	(0)
 #endif
 
-#ifdef CONFIG_MACH_OMAP3_BEAGLE
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_OMAP3_BEAGLE
-# endif
-# define machine_is_omap3_beagle()	(machine_arch_type == MACH_TYPE_OMAP3_BEAGLE)
-#else
-# define machine_is_omap3_beagle()	(0)
-#endif
-
 #ifdef CONFIG_MACH_AT91SAM9G20EK
 # ifdef machine_arch_type
 #  undef machine_arch_type
@@ -243,18 +219,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_qil_a9260()	(machine_arch_type == MACH_TYPE_QIL_A9260)
 #else
 # define machine_is_qil_a9260()	(0)
-#endif
-
-#ifdef CONFIG_MACH_PICOCOM1
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_PICOCOM1
-# endif
-# define machine_is_picocom1()	(machine_arch_type == MACH_TYPE_PICOCOM1)
-#else
-# define machine_is_picocom1()	(0)
 #endif
 
 #ifdef CONFIG_MACH_AT91SAM9M10G45EK
@@ -329,18 +293,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_tny_a9g20()	(0)
 #endif
 
-#ifdef CONFIG_MACH_MX51_BABBAGE
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_MX51_BABBAGE
-# endif
-# define machine_is_mx51_babbage()	(machine_arch_type == MACH_TYPE_MX51_BABBAGE)
-#else
-# define machine_is_mx51_babbage()	(0)
-#endif
-
 #ifdef CONFIG_MACH_TNY_A9263
 # ifdef machine_arch_type
 #  undef machine_arch_type
@@ -401,30 +353,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_pm9g45()	(0)
 #endif
 
-#ifdef CONFIG_MACH_OMAP4_PANDA
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_OMAP4_PANDA
-# endif
-# define machine_is_omap4_panda()	(machine_arch_type == MACH_TYPE_OMAP4_PANDA)
-#else
-# define machine_is_omap4_panda()	(0)
-#endif
-
-#ifdef CONFIG_MACH_ARMADA_XP_DB
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_ARMADA_XP_DB
-# endif
-# define machine_is_armada_xp_db()	(machine_arch_type == MACH_TYPE_ARMADA_XP_DB)
-#else
-# define machine_is_armada_xp_db()	(0)
-#endif
-
 #ifdef CONFIG_MACH_TX28
 # ifdef machine_arch_type
 #  undef machine_arch_type
@@ -435,30 +363,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_tx28()	(machine_arch_type == MACH_TYPE_TX28)
 #else
 # define machine_is_tx28()	(0)
-#endif
-
-#ifdef CONFIG_MACH_BCM2708
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_BCM2708
-# endif
-# define machine_is_bcm2708()	(machine_arch_type == MACH_TYPE_BCM2708)
-#else
-# define machine_is_bcm2708()	(0)
-#endif
-
-#ifdef CONFIG_MACH_MX53_LOCO
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_MX53_LOCO
-# endif
-# define machine_is_mx53_loco()	(machine_arch_type == MACH_TYPE_MX53_LOCO)
-#else
-# define machine_is_mx53_loco()	(0)
 #endif
 
 #ifdef CONFIG_MACH_TX53
@@ -485,30 +389,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_ccmx53()	(0)
 #endif
 
-#ifdef CONFIG_MACH_CCWMX53
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_CCWMX53
-# endif
-# define machine_is_ccwmx53()	(machine_arch_type == MACH_TYPE_CCWMX53)
-#else
-# define machine_is_ccwmx53()	(0)
-#endif
-
-#ifdef CONFIG_MACH_VMX53
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_VMX53
-# endif
-# define machine_is_vmx53()	(machine_arch_type == MACH_TYPE_VMX53)
-#else
-# define machine_is_vmx53()	(0)
-#endif
-
 #ifdef CONFIG_MACH_DSS11
 # ifdef machine_arch_type
 #  undef machine_arch_type
@@ -531,30 +411,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_beaglebone()	(machine_arch_type == MACH_TYPE_BEAGLEBONE)
 #else
 # define machine_is_beaglebone()	(0)
-#endif
-
-#ifdef CONFIG_MACH_PCAAXL2
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_PCAAXL2
-# endif
-# define machine_is_pcaaxl2()	(machine_arch_type == MACH_TYPE_PCAAXL2)
-#else
-# define machine_is_pcaaxl2()	(0)
-#endif
-
-#ifdef CONFIG_MACH_MX6Q_SABRESD
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_MX6Q_SABRESD
-# endif
-# define machine_is_mx6q_sabresd()	(machine_arch_type == MACH_TYPE_MX6Q_SABRESD)
-#else
-# define machine_is_mx6q_sabresd()	(0)
 #endif
 
 #ifdef CONFIG_MACH_TQMA53
@@ -593,18 +449,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_cfa10036()	(0)
 #endif
 
-#ifdef CONFIG_MACH_PCM051
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_PCM051
-# endif
-# define machine_is_pcm051()	(machine_arch_type == MACH_TYPE_PCM051)
-#else
-# define machine_is_pcm051()	(0)
-#endif
-
 #ifdef CONFIG_MACH_HABA_KNX_LITE
 # ifdef machine_arch_type
 #  undef machine_arch_type
@@ -615,42 +459,6 @@ extern unsigned int __machine_arch_type;
 # define machine_is_haba_knx_lite()	(machine_arch_type == MACH_TYPE_HABA_KNX_LITE)
 #else
 # define machine_is_haba_knx_lite()	(0)
-#endif
-
-#ifdef CONFIG_MACH_VAR_SOM_MX6
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_VAR_SOM_MX6
-# endif
-# define machine_is_var_som_mx6()	(machine_arch_type == MACH_TYPE_VAR_SOM_MX6)
-#else
-# define machine_is_var_som_mx6()	(0)
-#endif
-
-#ifdef CONFIG_MACH_PCAAXS1
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_PCAAXS1
-# endif
-# define machine_is_pcaaxs1()	(machine_arch_type == MACH_TYPE_PCAAXS1)
-#else
-# define machine_is_pcaaxs1()	(0)
-#endif
-
-#ifdef CONFIG_MACH_PFLA03
-# ifdef machine_arch_type
-#  undef machine_arch_type
-#  define machine_arch_type	__machine_arch_type
-# else
-#  define machine_arch_type	MACH_TYPE_PFLA03
-# endif
-# define machine_is_pfla03()	(machine_arch_type == MACH_TYPE_PFLA03)
-#else
-# define machine_is_pfla03()	(0)
 #endif
 
 /*

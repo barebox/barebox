@@ -24,10 +24,6 @@ config GPIO_PINCONF
 	  on the GPIO line without having to interact directly with
 	  the pinctrl subsystem.
 
-config GPIO_DIGIC
-	bool "GPIO support for Canon DIGIC"
-	depends on ARCH_DIGIC || COMPILE_TEST
-
 config GPIO_74164
 	bool "Generic SPI attached shift register"
 	depends on SPI

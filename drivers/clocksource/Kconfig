@@ -48,10 +48,6 @@ config CLOCKSOURCE_MVEBU
 	bool "MVEBU clock source" if COMPILE_TEST
 	depends on ARCH_MVEBU || COMPILE_TEST
 
-config CLOCKSOURCE_NOMADIK
-	bool "Nomadik clock source" if COMPILE_TEST
-	depends on ARM || COMPILE_TEST
-
 config CLOCKSOURCE_ORION
 	bool "ORION clock source" if COMPILE_TEST
 	depends on ARCH_MVEBU || COMPILE_TEST

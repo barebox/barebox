@@ -31,6 +31,15 @@ bool clk_have_nonfixed_providers(void)
 }
 EXPORT_SYMBOL(clk_have_nonfixed_providers);
 
+/* For code that switches clock muxes without going through the framework */
+void clk_invalidate_parents(void)
+{
+	struct clk *c;
+
+	list_for_each_entry(c, &clks, list)
+		c->parent = NULL;
+}
+
 static int clk_parent_enable(struct clk *clk)
 {
 	struct clk *parent = clk_get_parent(clk);
@@ -696,6 +705,8 @@ int clk_set_parent(struct clk *clk, struct clk *newparent)
 	hw = clk_to_clk_hw(clk);
 
 	ret = clk->ops->set_parent(hw, i);
+	if (!ret)
+		clk->parent = newparent;
 
 	if (clk->flags & CLK_OPS_PARENT_ENABLE) {
 		clk_disable(curparent);
@@ -778,6 +789,7 @@ EXPORT_SYMBOL_GPL(clk_hw_get_parent_by_index);
 
 struct clk *clk_get_parent(struct clk *clk)
 {
+	struct clk *parent;
 	struct clk_hw *hw;
 	int idx;
 
@@ -786,6 +798,9 @@ struct clk *clk_get_parent(struct clk *clk)
 
 	if (!clk->num_parents)
 		return ERR_PTR(-ENODEV);
+
+	if (clk->parent)
+		return clk->parent;
 
 	hw = clk_to_clk_hw(clk);
 
@@ -802,7 +817,11 @@ struct clk *clk_get_parent(struct clk *clk)
 		idx = 0;
 	}
 
-	return clk_get_parent_by_index(clk, idx);
+	parent = clk_get_parent_by_index(clk, idx);
+	if (!IS_ERR_OR_NULL(parent))
+		clk->parent = parent;
+
+	return parent;
 }
 
 struct clk_hw *clk_hw_get_parent(struct clk_hw *hw)

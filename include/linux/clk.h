@@ -399,6 +399,7 @@ struct clk {
 	int num_parents;
 
 	struct clk **parents;
+	struct clk *parent;
 	unsigned long flags;
 
 	/* set by the provider with clk_hw_set_rate_range() */
@@ -487,7 +488,8 @@ extern const struct clk_ops clk_divider_ro_ops;
 
 static inline void clk_hw_reparent(struct clk_hw *hw, struct clk_hw *new_parent)
 {
-	/* clk_get_parent always reads from HW, so nothing to update here */
+	/* NULL makes clk_get_parent() read the parent from HW again */
+	hw->clk.parent = new_parent ? &new_parent->clk : NULL;
 }
 
 static inline int __clk_get_enable_count(struct clk *clk)
@@ -983,6 +985,7 @@ static inline void clk_hw_unregister(struct clk_hw *hw)
 #ifdef CONFIG_COMMON_CLK
 
 bool clk_have_nonfixed_providers(void);
+void clk_invalidate_parents(void);
 
 
 /**
@@ -1118,6 +1121,10 @@ void clk_bulk_disable(int num_clks, const struct clk_bulk_data *clks);
 static inline bool clk_have_nonfixed_providers(void)
 {
 	return false;
+}
+
+static inline void clk_invalidate_parents(void)
+{
 }
 
 static inline int __must_check clk_bulk_get(struct device *dev, int num_clks,

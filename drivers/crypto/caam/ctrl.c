@@ -665,7 +665,7 @@ static int caam_probe(struct device *dev)
 		}
 	}
 
-	if (IS_ENABLED(CONFIG_BLOBGEN)) {
+	if (IS_ENABLED(CONFIG_CRYPTO_DEV_FSL_CAAM_BLOB_GEN)) {
 		ret = caam_blob_gen_probe(dev, ctrlpriv->jrpdev[0]);
 		if (ret) {
 			dev_err(dev, "failed to instantiate blobgen device");

@@ -77,8 +77,8 @@
 
 #if __LINUX_ARM_ARCH__ >= 6
 	@ An asynchronous external abort is only ignored while an async abort
-	@ window is open. It is imprecise, so LR is already the resume address
-	@ and stays as is.
+	@ window is open. It is imprecise, so resume at LR - 8, the first
+	@ instruction not yet executed, in both ARM and Thumb state.
 	ldr	r13, =arm_ignore_async_abort
 	ldr	r13, [r13]
 	cmp	r13, #0
@@ -93,7 +93,7 @@
 
 	ldr	r13, =arm_async_abort_occurred
 	str	r13, [r13]
-	movs	pc, lr
+	subs	pc, lr, #8
 #else
 	b	do_abort_\@
 #endif

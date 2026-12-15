@@ -101,3 +101,8 @@
 	/* Doesn't work, no support for input clock */
 	status = "disabled";
 };
+
+&usbss1 {
+	/* Host-only port, but the R5 build only has gadget support */
+	status = "disabled";
+};

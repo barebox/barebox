@@ -128,9 +128,13 @@ static int uimagefs_read(struct file *file, void *buf, size_t insize)
 	if (!uimagefs_is_data_file(d)) {
 		memcpy(buf, &d->data[file->f_pos], insize);
 		return insize;
-	} else {
-		return pread(uf->fd, buf, insize, d->offset + file->f_pos);
 	}
+
+	/* tftp and efifs ignore the offset of pread(), so seek instead */
+	if (lseek(uf->fd, d->offset + file->f_pos, SEEK_SET) < 0)
+		return -errno;
+
+	return read(uf->fd, buf, insize);
 }
 
 static DIR *uimagefs_opendir(struct device *dev, const char *pathname)

@@ -197,6 +197,12 @@ static ssize_t ramoops_pstore_read(struct pstore_record *record)
 		if (!header_length)
 			pr_info("%s: no valid header, showing raw record\n",
 				prz->label);
+
+		/* Returning an empty record would end the reading */
+		if (header_length == persistent_ram_old_size(prz)) {
+			header_length = 0;
+			prz = NULL;
+		}
 	}
 
 	if (!prz_ok(prz) && !cxt->console_read_cnt++)

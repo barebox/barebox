@@ -74,7 +74,8 @@ static inline bool fuzz_insecure_digest_accepted(const void *expected,
 #if IS_ENABLED(CONFIG_FUZZ) && IN_PROPER
 #define __fuzz_test(_name, _func, _init)			\
 	static const struct fuzz_test _func##_entry		\
-	__ll_elem(.barebox_fuzz_tests_##_func) = {	\
+	__ll_elem(.barebox_fuzz_tests_##_func)		\
+	__aligned(__alignof__(struct fuzz_test)) = {	\
 		.name = _name,					\
 		.func = _func,					\
 		.init = _init,					\

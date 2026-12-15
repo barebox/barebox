@@ -118,6 +118,7 @@ static void virtio_net_recv(struct eth_device *edev)
 
 	/* Put the buffer back to the rx ring */
 	virtqueue_add_inbuf(priv->rx_vq, &sg, 1, addr);
+	virtqueue_kick(priv->rx_vq);
 }
 
 static void virtio_net_stop(struct eth_device *dev)

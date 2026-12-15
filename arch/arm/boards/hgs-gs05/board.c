@@ -123,7 +123,7 @@ hgs_gs05_set_efi_poll_intervall(struct device *efid, u64 new_polling_interval)
 static struct hgs_machine *hgs_gs05_get_board(struct device *dev)
 {
 	u8 buf[HGS_GS05_SERIAL_NUMBER_CHARS] = { };
-	struct device *efi_dev = get_device_by_name("efi");
+	struct device *efi_dev = get_device_by_name("hgs-efi");
 	struct hgs_efi *efi = dev_get_priv(efi_dev->parent);
 	struct hgs_sep_cmd cmd = {
 		.type = HGS_SEP_MSG_TYPE_COMMAND,

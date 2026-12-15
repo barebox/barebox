@@ -54,11 +54,11 @@ config GPIO_CLPS711X
 	  Say yes here to enable the GPIO driver for the CLPS711X CPUs
 
 config GPIO_DAVINCI
-	bool "TI Davinci/Keystone GPIO support"
-	default y if ARCH_DAVINCI || ARCH_K3
-	depends on (ARM && (ARCH_DAVINCI || ARCH_K3)) || COMPILE_TEST
+	bool "TI Keystone GPIO support"
+	default y if ARCH_K3
+	depends on (ARM && ARCH_K3) || COMPILE_TEST
 	help
-	  Say yes here to enable GPIO support for TI Davinci/Keystone SoCs.
+	  Say yes here to enable GPIO support for TI Keystone SoCs.
 
 config GPIO_GENERIC_PLATFORM
 	bool "Generic memory-mapped GPIO controller support"

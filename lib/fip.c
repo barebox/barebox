@@ -25,7 +25,12 @@
 #include <fs.h>
 #include <linux/kernel.h>
 #include <linux/list.h>
+#include <linux/overflow.h>
 #include <digest.h>
+#include <crypto/sha.h>
+#include <fuzz.h>
+#include <ramdisk.h>
+#include <block.h>
 
 #include <fip.h>
 #include <fiptool.h>
@@ -203,14 +208,6 @@ static int fip_do_parse_buf(struct fip_state *fip, void *buf, size_t size,
 			break;
 		}
 
-		/*
-		 * Build a new image out of the ToC entry and add it to the
-		 * table of images.
-		 */
-		image = xzalloc(sizeof(*image));
-		image->toc_e = *toc_entry;
-		image->buffer = fip->buffer + toc_entry->offset_address;
-		image->buf_no_free = true;
 		/* Overflow checks before memory copy. */
 		if (toc_entry->size > (uint64_t)-1 - toc_entry->offset_address) {
 			pr_err("FIP is corrupted: entry size exceeds 64 bit address space\n");
@@ -221,6 +218,15 @@ static int fip_do_parse_buf(struct fip_state *fip, void *buf, size_t size,
 				toc_entry->size + toc_entry->offset_address, size);
 			return -EINVAL;
 		}
+
+		/*
+		 * Build a new image out of the ToC entry and add it to the
+		 * table of images.
+		 */
+		image = xzalloc(sizeof(*image));
+		image->toc_e = *toc_entry;
+		image->buffer = fip->buffer + toc_entry->offset_address;
+		image->buf_no_free = true;
 
 		/* If this is an unknown image, create a descriptor for it. */
 		desc = fip_lookup_image_desc_from_uuid(fip, &toc_entry->uuid);
@@ -236,7 +242,13 @@ static int fip_do_parse_buf(struct fip_state *fip, void *buf, size_t size,
 			fip_add_image_desc(fip, desc);
 		}
 
-		ASSERT(desc->image == NULL);
+		if (desc->image) {
+			pr_err("FIP is corrupted: duplicate entry %pU\n",
+			       &toc_entry->uuid);
+			free(image);
+			return -EINVAL;
+		}
+
 		desc->image = image;
 
 		toc_entry++;
@@ -469,7 +481,9 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 	int ret;
 	int fd;
 	struct fip_state *fip_state;
-	size_t fip_headers_size, total = 0;
+	size_t fip_headers_size;
+	u64 total = 0;
+	struct stat st;
 	off_t pos;
 	int n_entries = 0;
 	void *buf, *ptr;
@@ -482,6 +496,11 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 		return ERR_PTR(fd);
 
 	fip_state = fip_new();
+
+	if (fstat(fd, &st)) {
+		ret = -errno;
+		goto err;
+	}
 
 	pos = lseek(fd, offset, SEEK_SET);
 	if (pos != offset) {
@@ -510,6 +529,7 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 		uint64_t this_end;
 
 		toc_entry_list = xzalloc(sizeof(*toc_entry_list));
+		list_add_tail(&toc_entry_list->list, &toc_entries);
 		toc_entry = &toc_entry_list->toc;
 
 		ret = read_full(fd, toc_entry, sizeof(*toc_entry));
@@ -523,18 +543,39 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 		pr_debug("Read TOC entry %pU %llu %llu\n", &toc_entry->uuid,
 			 toc_entry->offset_address, toc_entry->size);
 
-		this_end = toc_entry->offset_address + toc_entry->size;
+		n_entries++;
+
+		if (check_add_overflow(toc_entry->offset_address,
+				       toc_entry->size, &this_end)) {
+			pr_err("%s: FIP is corrupted: entry exceeds 64 bit address space\n",
+			       filename);
+			ret = -EINVAL;
+			goto err;
+		}
 
 		if (this_end > total)
 			total = this_end;
 
-		n_entries++;
-
-		list_add_tail(&toc_entry_list->list, &toc_entries);
-
 		/* Found the ToC terminator, we are done. */
 		if (uuid_is_null(&toc_entry->uuid))
 			break;
+	}
+
+	fip_headers_size = n_entries * sizeof(struct fip_toc_entry) + sizeof(fip_toc_header_t);
+
+	/* The ToC is read into the buffer too */
+	total = max_t(u64, total, fip_headers_size);
+
+	if (st.st_size != FILE_SIZE_STREAM && total > st.st_size - offset) {
+		pr_err("%s: FIP is corrupted: entries exceed file size\n",
+		       filename);
+		ret = -ENODATA;
+		goto err;
+	}
+
+	if (total != (size_t)total) {
+		ret = -EFBIG;
+		goto err;
 	}
 
 	buf = malloc(total);
@@ -556,8 +597,6 @@ struct fip_state *fip_image_open(const char *filename, size_t offset)
 		list_del(&toc_entry_list->list);
 		free(toc_entry_list);
 	}
-
-	fip_headers_size = n_entries * sizeof(struct fip_toc_entry) + sizeof(fip_toc_header_t);
 
 	ret = read_full(fd, ptr, total - fip_headers_size);
 	if (ret < 0)
@@ -604,3 +643,60 @@ int fip_sha256(struct fip_state *fip, char *hash)
 
 	return ret;
 }
+
+/* Copy every image out like load_fip() does, so ASan checks the bounds */
+static void fuzz_fip_consume(struct fip_state *fip)
+{
+	struct fip_image_desc *desc;
+	char hash[SHA256_DIGEST_SIZE];
+
+	fip_for_each_desc(fip, desc) {
+		struct fip_image *image = desc->image;
+
+		if (image)
+			free(xmemdup(image->buffer, image->toc_e.size));
+	}
+
+	fip_sha256(fip, hash);
+}
+
+static struct ramdisk *fuzz_fip_ramdisk;
+static char *fuzz_fip_path;
+
+static __maybe_unused void fuzz_fip_init(void)
+{
+	struct block_device *blk;
+
+	if (fuzz_fip_ramdisk)
+		return;
+
+	fuzz_fip_ramdisk = ramdisk_init(512);
+	if (!fuzz_fip_ramdisk)
+		return;
+
+	blk = ramdisk_get_block_device(fuzz_fip_ramdisk);
+	fuzz_fip_path = xasprintf("/dev/%s", blk->cdev.name);
+}
+
+static int fuzz_fip(const u8 *data, size_t size)
+{
+	struct fip_state *fip;
+
+	/* Same parser as fip_parse() */
+	fip = fip_new();
+	if (!fip_parse_buf(fip, (void *)data, size, NULL))
+		fuzz_fip_consume(fip);
+	fip_free(fip);
+
+	/* fip_image_open() reads the ToC on its own to size its buffer */
+	ramdisk_setup_ro(fuzz_fip_ramdisk, data, size);
+	fip = fip_image_open(fuzz_fip_path, 0);
+	if (!IS_ERR(fip)) {
+		fuzz_fip_consume(fip);
+		fip_free(fip);
+	}
+	ramdisk_setup_ro(fuzz_fip_ramdisk, NULL, 0);
+
+	return 0;
+}
+fuzz_test_init("fip", fuzz_fip, fuzz_fip_init);

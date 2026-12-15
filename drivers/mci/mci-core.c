@@ -253,6 +253,22 @@ static int mci_poll_until_ready(struct mci *mci, int timeout_ms)
 	return 0;
 }
 
+static void mci_stop_transmission(struct mci *mci, unsigned resp_type,
+				  bool failed)
+{
+	struct mci_cmd cmd = {};
+	unsigned int status;
+
+	/* CMD12 is only legal in data and rcv state */
+	if (failed && !mci_send_status(mci, &status) &&
+	    R1_CURRENT_STATE(status) != R1_STATE_DATA &&
+	    R1_CURRENT_STATE(status) != R1_STATE_RCV)
+		return;
+
+	mci_setup_cmd(&cmd, MMC_CMD_STOP_TRANSMISSION, 0, resp_type);
+	mci_send_cmd(mci, &cmd);
+}
+
 
 /**
  * Write one or several blocks of data to the card
@@ -300,11 +316,8 @@ static int mci_block_write(struct mci *mci, const void *src, int blocknum,
 
 	ret = mci_send_cmd(mci, &cmd);
 
-	if (ret || blocks > 1) {
-		mci_setup_cmd(&cmd, MMC_CMD_STOP_TRANSMISSION, 0, MMC_RSP_R1b);
-		cmd.data = NULL;
-		mci_send_cmd(mci, &cmd);
-        }
+	if (ret || blocks > 1)
+		mci_stop_transmission(mci, MMC_RSP_R1b, ret);
 
 	/*
 	 * The card stays in prg state for a while after the write. Polling
@@ -411,12 +424,9 @@ static int mci_block_read(struct mci *mci, void *dst, int blocknum,
 
 	ret = mci_send_cmd(mci, &cmd);
 
-	if (ret || blocks > 1) {
-		mci_setup_cmd(&cmd, MMC_CMD_STOP_TRANSMISSION, 0,
-			      IS_SD(mci) ? MMC_RSP_R1b : MMC_RSP_R1);
-		cmd.data = NULL;
-		mci_send_cmd(mci, &cmd);
-	}
+	if (ret || blocks > 1)
+		mci_stop_transmission(mci, IS_SD(mci) ? MMC_RSP_R1b : MMC_RSP_R1,
+				      ret);
 	return ret;
 }
 

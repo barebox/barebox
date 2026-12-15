@@ -189,7 +189,7 @@ static void pkt_print(struct urb_priv *purb, struct usb_device *dev,
 					(purb ? purb->actual_length : 0);
 			for (i = 0; i < 16 && i < len; i++)
 				printf(" %02x", ((__u8 *) buffer)[i]);
-			printf("%s\n", i < leni ? "..." : "");
+			printf("%s\n", i < len ? "..." : "");
 		}
 	}
 #endif
@@ -1829,14 +1829,15 @@ static int ohci_probe(struct device *dev)
 	if (!ohci->ohci_dev)
 		return -ENOMEM;
 
-	usb_register_host(host);
-
 	iores = dev_request_mem_resource(dev, 0);
 	if (IS_ERR(iores))
 		return PTR_ERR(iores);
 	ohci->regs = IOMEM(iores->start);
 
-	return 0;
+	/* Put the controller into reset until the host is started */
+	writel(0, &ohci->regs->control);
+
+	return usb_register_host(host);
 }
 
 static struct driver ohci_driver = {

@@ -65,12 +65,13 @@ static int at91_ohci_probe_dt(struct device *dev)
 	pdata = xzalloc(sizeof(*pdata));
 	dev->platform_data = pdata;
 
-	if (!of_property_read_u32(np, "num-ports", &ports)) {
+	/*
+	 * num-ports is optional: without it the root hub reports the real
+	 * port count from hardware and no VBUS GPIO is set up, which is how
+	 * Linux treats it as well.
+	 */
+	if (!of_property_read_u32(np, "num-ports", &ports))
 		pdata->ports = ports;
-	} else {
-		dev_err(dev, "Failed to read 'num-ports' property\n");
-		return -EINVAL;
-	}
 
 	at91_for_each_port(i) {
 		/*
@@ -147,11 +148,6 @@ static int at91_ohci_probe(struct device *dev)
 	ret = at91_start_clock(ohci_at91);
 	if (ret < 0)
 		return ret;
-
-	/*
-	 * The USB host controller must remain in reset.
-	 */
-	writel(0, &ohci_at91->regs->control);
 
 	add_generic_device("ohci", DEVICE_ID_DYNAMIC, NULL, io->start,
 			   resource_size(io), IORESOURCE_MEM, NULL);

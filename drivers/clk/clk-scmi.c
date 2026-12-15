@@ -179,6 +179,7 @@ static int scmi_clk_is_enabled(struct clk_hw *hw)
 static int scmi_clk_ops_init(struct device *dev, struct scmi_clk *sclk,
 			     const struct clk_ops *scmi_ops)
 {
+	unsigned long min_rate, max_rate;
 	int ret;
 
 	struct clk_init_data init = {
@@ -199,9 +200,18 @@ static int scmi_clk_ops_init(struct device *dev, struct scmi_clk *sclk,
 
 		if (num_rates <= 0)
 			return -EINVAL;
+
+		/* the rates are sorted in ascending order */
+		min_rate = sclk->info->list.rates[0];
+		max_rate = sclk->info->list.rates[num_rates - 1];
+	} else {
+		min_rate = sclk->info->range.min_rate;
+		max_rate = sclk->info->range.max_rate;
 	}
 
-	return ret;
+	clk_hw_set_rate_range(&sclk->hw, min_rate, max_rate);
+
+	return 0;
 }
 
 /**

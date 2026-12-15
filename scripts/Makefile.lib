@@ -133,7 +133,7 @@ dtc_cpp_flags  = -Wp,-MD,$(depfile).pre -nostdinc                        \
 		 -I$(srctree)/dts/src/                                   \
 		 -I$(obj)                                                \
 		 $(DTC_CPP_FLAGS_$(basetarget)$(suffix $@))              \
-		 -undef -D__DTS__
+		 -undef -D__DTS__ -D__BAREBOX__
 
 cpp_flags      = -Wp,-MMD,$(depfile) $(NOSTDINC_FLAGS) $(LINUXINCLUDE)     \
 		 $(_cpp_flags)

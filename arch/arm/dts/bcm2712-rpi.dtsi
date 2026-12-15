@@ -12,3 +12,7 @@
 &sdio2 {
 	status = "disabled";
 };
+
+&power {
+	barebox,allow-dummy;
+};

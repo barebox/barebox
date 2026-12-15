@@ -634,6 +634,7 @@ struct lvm_vg_iter *lvm_vg_iter_new(void)
 	struct cdev *cdev;
 	struct lvm_pv *pv;
 	struct lvm_vg *vg;
+	int found;
 	int err, i;
 
 	iter = xzalloc(sizeof(*iter));
@@ -650,6 +651,7 @@ struct lvm_vg_iter *lvm_vg_iter_new(void)
 		if (err)
 			continue;
 
+		found = 0;
 		for (i = 0; i < iter->num; i++) {
 			/* Use the most recently updated VG metadata
 			 * when multiple versions are available.
@@ -662,12 +664,15 @@ struct lvm_vg_iter *lvm_vg_iter_new(void)
 				iter->vgs[i] = vg;
 			}
 
-			goto next;
+			found = 1;
+			break;
 		}
+
+		if (found)
+			continue;
 
 		iter->vgs = xrealloc(iter->vgs, (iter->num + 1) * sizeof(*iter->vgs));
 		iter->vgs[iter->num++] = vg;
-next:
 	}
 
 	return iter;

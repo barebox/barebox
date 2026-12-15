@@ -7,6 +7,13 @@
 #include <linux/build_bug.h>
 
 /*
+ * gcc lowers __builtin_trap() into a call to abort() on architectures
+ * that have no trap instruction, so it has to be available even though
+ * barebox is freestanding.
+ */
+void __noreturn abort(void);
+
+/*
  * Since detected data corruption should stop operation on the affected
  * structures. Return value must be checked and sanely acted on by caller.
  */

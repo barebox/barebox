@@ -49,7 +49,9 @@ static void dump_backtrace_entry(unsigned long where, unsigned long from)
 void unwind_backtrace(struct pt_regs *regs)
 {
         struct stackframe frame = {};
-	register unsigned long current_sp asm ("sp");
+	unsigned long current_sp;
+
+	asm ("mov %0, sp" : "=r" (current_sp));
 
 	if (regs) {
 		frame.fp = regs->regs[29];

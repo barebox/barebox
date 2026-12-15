@@ -2359,7 +2359,7 @@ compute_fsl_memctl_config_regs(struct fsl_ddr_controller *c)
 			}
 			sa = common_dimm->base_address;
 			ea = sa + common_dimm->total_mem - 1;
-		} else if (!popts->memctl_interleaving) {
+		} else {
 			/*
 			 * If memory interleaving between controllers is NOT
 			 * enabled, the starting address for each memory

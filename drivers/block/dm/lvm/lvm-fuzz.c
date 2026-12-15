@@ -4,6 +4,7 @@
 #include <block.h>
 #include <fuzz.h>
 #include <lvm.h>
+#include <xfuncs.h>
 
 #include "lvm2.h"
 #include "lvm-md.h"

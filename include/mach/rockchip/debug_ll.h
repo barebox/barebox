@@ -45,11 +45,6 @@
 #define RK_DEBUG_UART_CLOCK	24000000
 #define RK_DEBUG_SOC		RK3588
 
-#elif defined CONFIG_DEBUG_ROCKCHIP_RK3399_UART
-
-#define RK_DEBUG_UART_CLOCK	24000000
-#define RK_DEBUG_SOC		RK3399
-
 #endif
 
 #define __RK_UART_BASE(soc, num) soc##_UART##num##_BASE

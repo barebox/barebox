@@ -1,0 +1,54 @@
+.. SPDX-License-Identifier: GPL-2.0-or-later
+
+Cirrus Logic CLEP7212
+=====================
+
+The CLEP7212 is a single board computer based on the Cirrus Logic EP7212
+CPU, an ARM720T core. The board is shipped with:
+
+  * 32 MiB NOR type Flash Memory
+  * 32 MiB synchronous dynamic RAM at 0xc0000000
+  * a serial console on the first UART
+
+The board is described by the device tree at
+``arch/arm/dts/ep7212-clep7212.dts``, which uses the EP7209 SoC
+description from ``dts/src/arm/cirrus/ep7209.dtsi``.
+
+Building
+--------
+
+The board is built as part of the ARMv4T multi-image build, which also
+produces a barebox image for the Synertronixx scb9328 board:
+
+.. code-block:: sh
+
+  make ARCH=arm multi_v4_defconfig
+
+The resulting image is ``images/barebox-ep7212-clep7212.img``.
+
+Booting
+-------
+
+barebox is started from NOR flash, which is also where the first stage
+is executed from after reset. The lowlevel code initializes the memory
+controller and the SDRAM, optionally raises the CPU frequency to 90 MHz
+with ``CONFIG_CLPS711X_RAISE_CPUFREQ``, sets up the debug UART at 57600n8
+and then starts barebox from the beginning of the SDRAM.
+
+The device tree defines the following NOR partitions:
+
+============= ========== ===============
+Partition     Offset     Size
+============= ========== ===============
+``boot``      0x00000000 512 KiB
+``env``       0x00080000 256 KiB
+``kernel``    0x000c0000 3328 KiB
+``root``      0x00400000 remaining
+============= ========== ===============
+
+The partitions are taken from the device tree: barebox registers them
+on the ``nor0`` device, and passes the same layout on to the kernel. The
+environment is read from the ``env`` partition. The default environment
+contains a ``nor`` boot entry, which loads the kernel from the ``kernel``
+partition and passes ``root=/dev/mtdblock3``. The console is ``ttyCL0``
+at 57600n8.

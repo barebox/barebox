@@ -15,13 +15,9 @@
 #include <mfd/syscon.h>
 #include <mach/rockchip/dmc.h>
 #include <mach/rockchip/atf.h>
-#include <mach/rockchip/rk3399-regs.h>
 #include <mach/rockchip/rk3562-regs.h>
 #include <mach/rockchip/rk3568-regs.h>
 #include <mach/rockchip/rk3576-regs.h>
-
-#define RK3399_PMUGRF_OS_REG2		0x308
-#define RK3399_PMUGRF_OS_REG3		0x30C
 
 #define RK3562_PMUGRF_OS_REG2           0x208
 #define RK3562_PMUGRF_OS_REG3           0x20c
@@ -32,11 +28,11 @@
 #define RK3576_PMUGRF_OS_REG2           0x208
 #define RK3576_PMUGRF_OS_REG3           0x20c
 
-#define RK3399_INT_REG_START		0xf0000000
-#define RK3562_INT_REG_START		RK3399_INT_REG_START
-#define RK3568_INT_REG_START		RK3399_INT_REG_START
+#define ROCKCHIP_INT_REG_START		0xf0000000
+#define RK3562_INT_REG_START		ROCKCHIP_INT_REG_START
+#define RK3568_INT_REG_START		ROCKCHIP_INT_REG_START
 #define RK3576_INT_REG_START		0x10000000
-#define RK3588_INT_REG_START		RK3399_INT_REG_START
+#define RK3588_INT_REG_START		ROCKCHIP_INT_REG_START
 
 /* RK3588 has two known memory gaps when using 16+ GiB DRAM */
 #define DRAM_GAP1_START         0x3fc000000
@@ -189,22 +185,6 @@ static size_t rockchip_ram(phys_addr_t membase, resource_size_t memsize,
 	return i;
 }
 
-size_t rk3399_ram_sizes(phys_addr_t *base, resource_size_t *size, size_t n)
-{
-	void __iomem *pmugrf = IOMEM(RK3399_PMUGRF_BASE);
-	u32 sys_reg2, sys_reg3;
-	resource_size_t memsize;
-
-	sys_reg2 = readl(pmugrf + RK3399_PMUGRF_OS_REG2);
-	sys_reg3 = readl(pmugrf + RK3399_PMUGRF_OS_REG3);
-
-	memsize = rockchip_sdram_size(sys_reg2, sys_reg3);
-
-	pr_debug("%s() = %llu\n", __func__, (u64)size);
-
-	return rockchip_ram(RK3399_DRAM_START, memsize, RK3399_INT_REG_START, base, size, n);
-}
-
 size_t rk3562_ram_sizes(phys_addr_t *base, resource_size_t *size, size_t n)
 {
 	void __iomem *pmugrf = IOMEM(RK3562_PMUGRF_BASE);
@@ -331,13 +311,6 @@ static int rockchip_dmc_probe(struct device *dev)
 	return 0;
 }
 
-static const struct rockchip_dmc_drvdata rk3399_drvdata = {
-	.os_reg2 = RK3399_PMUGRF_OS_REG2,
-	.os_reg3 = RK3399_PMUGRF_OS_REG3,
-	.internal_registers_start = RK3399_INT_REG_START,
-	.membase = RK3399_DRAM_START,
-};
-
 static const struct rockchip_dmc_drvdata rk3562_drvdata = {
 	.os_reg2 = RK3562_PMUGRF_OS_REG2,
 	.os_reg3 = RK3562_PMUGRF_OS_REG3,
@@ -369,10 +342,6 @@ static const struct rockchip_dmc_drvdata rk3588_drvdata = {
 };
 
 static struct of_device_id rockchip_dmc_dt_ids[] = {
-	{
-		.compatible = "rockchip,rk3399-dmc",
-		.data = &rk3399_drvdata,
-	},
 	{
 		.compatible = "rockchip,rk3562-dmc",
 		.data = &rk3562_drvdata,

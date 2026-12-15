@@ -52,10 +52,6 @@ config CLOCKSOURCE_ORION
 	bool "ORION clock source" if COMPILE_TEST
 	depends on ARCH_MVEBU || COMPILE_TEST
 
-config CLOCKSOURCE_UEMD
-	bool "UEMD clock source" if COMPILE_TEST
-	depends on ARCH_UEMD || COMPILE_TEST
-
 config CLOCKSOURCE_ROCKCHIP
 	bool
 	depends on ARCH_ROCKCHIP

@@ -147,6 +147,13 @@ config BAREBOXCRC32_TARGET
 	  'bareboxcrc32' is a userspacetool to generate the crc32 checksums the same way
 	  barebox does. Say yes here to build it for the target.
 
+config BAREBOXTLV_TARGET
+	bool "build bareboxtlv tool for target"
+	depends on TLV
+	help
+	  'bareboxtlv' is a tool to add, remove and verify the header of a
+	  barebox TLV blob. Say yes here to build it for the target.
+
 config HAS_TARGET_LIBUSB_1_0
 	def_bool $(success,$(CROSS_PKG_CONFIG) --exists libusb-1.0)
 	help

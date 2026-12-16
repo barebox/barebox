@@ -3,7 +3,6 @@ ifdef CONFIG_UBSAN_STANDALONE
       ubsan-cflags-y += $(call cc-option, -fsanitize=shift)
       ubsan-cflags-y += $(call cc-option, -fsanitize=integer-divide-by-zero)
       ubsan-cflags-y += $(call cc-option, -fsanitize=unreachable)
-      ubsan-cflags-y += $(call cc-option, -fsanitize=signed-integer-overflow)
       ubsan-cflags-y += $(call cc-option, -fsanitize=bounds)
       ubsan-cflags-y += $(call cc-option, -fsanitize=object-size)
       ubsan-cflags-y += $(call cc-option, -fsanitize=bool)
@@ -14,6 +13,8 @@ else
       ubsan-cflags-y += -fsanitize=undefined
       ubsan-cflags-$(if $(CONFIG_UBSAN_ALIGNMENT),,y) += $(call cc-option, -fno-sanitize=alignment)
 endif
+
+ubsan-cflags-$(CONFIG_UBSAN_SIGNED_WRAP) += -fsanitize=signed-integer-overflow
 
 # -fsanitize=* options makes GCC less smart than usual and
 # increase number of 'maybe-uninitialized false-positives

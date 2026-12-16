@@ -66,7 +66,7 @@ loff_t ext4fs_read_file(struct ext2fs_node *node, loff_t pos,
 	if (filesize <= pos)
 		return -EINVAL;
 
-	blockcnt = ((len + pos) + blocksize - 1) >> blockshift;
+	blockcnt = ((blkcnt_t)(len + pos) + blocksize - 1) >> blockshift;
 
 	for (i = pos >> blockshift; i < blockcnt; i++) {
 		int64_t blk;

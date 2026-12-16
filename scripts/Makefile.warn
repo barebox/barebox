@@ -65,6 +65,7 @@ KBUILD_RUSTFLAGS	+= -Dwarnings -A internal-features
 # depend on CONFIG_ symbols), -Werror is disruptive and should be opted into.
 # Only apply -Werror to hostprogs built after the initial Kconfig stage.
 KBUILD_HOSTCFLAGS	+= -Werror
+KBUILD_HOSTLDFLAGS	+= -Wl,--fatal-warnings
 KBUILD_HOSTRUSTFLAGS	+= -Dwarnings -A internal-features
 
 endif

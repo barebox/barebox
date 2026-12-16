@@ -466,7 +466,7 @@ static int imx_scc_probe(struct device *dev)
 
 	scc_dev = scc;
 
-	if (IS_ENABLED(CONFIG_BLOBGEN)) {
+	if (IS_ENABLED(CONFIG_CRYPTO_DEV_MXC_SCC_BLOB_GEN)) {
 		ret = imx_scc_blob_gen_probe(dev);
 		if (ret)
 			goto err_out;

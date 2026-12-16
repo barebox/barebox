@@ -41,6 +41,10 @@ struct f_multi_opts *usbgadget_prepare(const struct usbgadget_funcs *funcs);
 int usbgadget_register(struct f_multi_opts *opts);
 int usbgadget_prepare_register(const struct usbgadget_funcs *funcs);
 
+#if IS_ENABLED(CONFIG_USB_GADGET)
 void usbgadget_autostart(bool enable);
+#else
+static inline void usbgadget_autostart(bool enable) {}
+#endif
 
 #endif /* __USB_GADGET_MULTI_H */

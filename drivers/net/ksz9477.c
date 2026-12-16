@@ -391,9 +391,9 @@ static int microchip_switch_regmap_init(struct ksz_switch *priv)
 	cfg = priv->spi ? ksz9477_spi_regmap_config : ksz9477_i2c_regmap_config;
 
 	for (i = 0; i < KSZ_REGMAP_ENTRY_COUNT; i++) {
-		if (priv->spi)
+		if (IS_ENABLED(CONFIG_SPI) && priv->spi)
 			priv->regmap[i] = regmap_init_spi(priv->spi, &cfg[i]);
-		else
+		else if (IS_ENABLED(CONFIG_I2C))
 			priv->regmap[i] = regmap_init_i2c(priv->i2c, &cfg[i]);
 		if (IS_ERR(priv->regmap[i]))
 			return dev_err_probe(priv->dev, PTR_ERR(priv->regmap[i]),
@@ -488,14 +488,14 @@ static const struct of_device_id microchip_switch_dt_ids[] = {
 };
 MODULE_DEVICE_TABLE(of, microchip_switch_dt_ids);
 
-static struct driver microchip_switch_spi_driver = {
+static __maybe_unused struct driver microchip_switch_spi_driver = {
 	.name		= "ksz9477-spi",
 	.probe		= microchip_switch_probe,
 	.of_compatible	= DRV_OF_COMPAT(microchip_switch_dt_ids),
 };
 device_spi_driver(microchip_switch_spi_driver);
 
-static struct driver microchip_switch_i2c_driver = {
+static __maybe_unused struct driver microchip_switch_i2c_driver = {
 	.name		= "ksz9477-i2c",
 	.probe		= microchip_switch_probe,
 	.of_compatible	= DRV_OF_COMPAT(microchip_switch_dt_ids),

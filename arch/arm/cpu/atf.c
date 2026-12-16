@@ -6,7 +6,7 @@
 
 static inline void raw_write_daif(unsigned int daif)
 {
-	__asm__ __volatile__("msr DAIF, %0\n\t" : : "r" (daif) : "memory");
+	__asm__ __volatile__("msr DAIF, %0\n\t" : : "r" ((unsigned long)daif) : "memory");
 }
 
 void bl31_entry(uintptr_t bl31_entry, uintptr_t bl32_entry,

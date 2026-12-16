@@ -399,6 +399,18 @@ void __noreturn panic(const char *fmt, ...)
 }
 EXPORT_SYMBOL(panic);
 
+/*
+ * Some architectures have no trap instruction, so gcc turns
+ * __builtin_trap() into a libcall to abort(). panic() would be the
+ * natural response, but it ends in __builtin_trap() when that is the
+ * configured panic action, which comes straight back here, so halt.
+ */
+void __noreturn abort(void)
+{
+	hang();
+}
+EXPORT_SYMBOL(abort);
+
 void __noreturn panic_no_stacktrace(const char *fmt, ...)
 {
 	va_list args;

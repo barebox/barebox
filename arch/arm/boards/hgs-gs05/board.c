@@ -104,7 +104,8 @@ hgs_gs05_set_efi_poll_intervall(struct device *efid, u64 new_polling_interval)
 	u64 old_interval;
 
 	old_interval_str = dev_get_param(efid->parent, "polling_interval");
-	kstrtoull(old_interval_str, 10, &old_interval);
+	if (kstrtoull(old_interval_str, 10, &old_interval))
+		return new_polling_interval;
 
 	pr_debug("Update EFI UART-Rx poll interval: %llu ns -> %llu ns\n",
 		 old_interval, new_polling_interval);

@@ -32,6 +32,19 @@ build_mmio_write(writeb, "b", unsigned char, "q", :"memory")
 build_mmio_write(writew, "w", unsigned short, "r", :"memory")
 build_mmio_write(writel, "l", unsigned int, "r", :"memory")
 
+/*
+ * asm-generic/io.h wraps its own definitions in #ifndef readb etc. Mark the
+ * functions above as macros so the generic fallbacks are skipped rather than
+ * redefining them. Without this any file that includes <linux/io.h> (strict
+ * prototypes) fails on x86 with "redefinition of 'readb'".
+ */
+#define readb readb
+#define readw readw
+#define readl readl
+#define writeb writeb
+#define writew writew
+#define writel writel
+
 #define BUILDIO(bwl, bw, type)						\
 static inline void out##bwl(unsigned type value, int port)		\
 {									\

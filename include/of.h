@@ -82,9 +82,6 @@ struct of_reserve_map {
 	int num_entries;
 };
 
-int of_add_reserve_entry(resource_size_t start, resource_size_t end);
-void of_del_reserve_entry(resource_size_t start, resource_size_t end);
-void of_clean_reserve_map(void);
 void fdt_add_reserve_map(void *fdt);
 void fdt_print_reserve_map(const void *fdt);
 
@@ -160,6 +157,9 @@ struct cdev;
 #if IS_ENABLED(CONFIG_OFTREE) && IN_PROPER
 extern struct device_node *of_read_file(const char *filename);
 extern struct of_reserve_map *of_get_reserve_map(void);
+int of_add_reserve_entry(resource_size_t start, resource_size_t end);
+void of_del_reserve_entry(resource_size_t start, resource_size_t end);
+void of_clean_reserve_map(void);
 extern int of_bus_n_addr_cells(struct device_node *np);
 extern int of_n_addr_cells(struct device_node *np);
 extern int of_bus_n_size_cells(struct device_node *np);
@@ -566,6 +566,15 @@ static inline struct of_reserve_map *of_get_reserve_map(void)
 {
 	return NULL;
 }
+
+static inline int of_add_reserve_entry(resource_size_t start, resource_size_t end)
+{
+	return 0;
+}
+
+static inline void of_del_reserve_entry(resource_size_t start, resource_size_t end) { }
+
+static inline void of_clean_reserve_map(void) { }
 
 static inline bool of_node_name_eq(const struct device_node *np, const char *name)
 {

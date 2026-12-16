@@ -29,6 +29,13 @@ static inline void *dma_alloc_coherent(struct device *dev,
 	return ret;
 }
 
+#define dma_alloc_writecombine dma_alloc_writecombine
+static inline void *dma_alloc_writecombine(struct device *dev,
+					   size_t size, dma_addr_t *dma_handle)
+{
+	return dma_alloc_coherent(dev, size, dma_handle);
+}
+
 #define dma_free_coherent dma_free_coherent
 static inline void dma_free_coherent(struct device *dev,
 				     void *mem, dma_addr_t dma_handle,

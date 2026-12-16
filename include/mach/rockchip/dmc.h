@@ -85,7 +85,6 @@ enum {
 
 #define ROCKCHIP_MAX_DRAM_RESOURCES	4
 
-size_t rk3399_ram_sizes(phys_addr_t *base, resource_size_t *size, size_t n);
 size_t rk3562_ram_sizes(phys_addr_t *base, resource_size_t *size, size_t n);
 size_t rk3568_ram_sizes(phys_addr_t *base, resource_size_t *size, size_t n);
 size_t rk3576_ram_sizes(phys_addr_t *base, resource_size_t *size, size_t n);

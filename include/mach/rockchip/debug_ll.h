@@ -11,7 +11,6 @@
 #include <mach/rockchip/rk3568-regs.h>
 #include <mach/rockchip/rk3576-regs.h>
 #include <mach/rockchip/rk3588-regs.h>
-#include <mach/rockchip/rk3399-regs.h>
 
 #ifdef CONFIG_DEBUG_ROCKCHIP_UART
 
@@ -44,11 +43,6 @@
 
 #define RK_DEBUG_UART_CLOCK	24000000
 #define RK_DEBUG_SOC		RK3588
-
-#elif defined CONFIG_DEBUG_ROCKCHIP_RK3399_UART
-
-#define RK_DEBUG_UART_CLOCK	24000000
-#define RK_DEBUG_SOC		RK3399
 
 #endif
 

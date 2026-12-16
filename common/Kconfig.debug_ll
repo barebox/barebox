@@ -257,14 +257,6 @@ config DEBUG_ROCKCHIP_RK3588_UART
 	  Say Y here if you want kernel low-level debugging support
 	  on RK3588.
 
-config DEBUG_ROCKCHIP_RK3399_UART
-	bool "RK3399 Debug UART"
-	depends on ARCH_RK3399
-	select DEBUG_ROCKCHIP_UART
-	help
-	  Say Y here if you want kernel low-level debugging support
-	  on RK3399.
-
 config DEBUG_SOCFPGA_UART
 	bool "SoCFPGA Debug UART"
 	depends on ARCH_SOCFPGA
@@ -507,8 +499,7 @@ config DEBUG_ROCKCHIP_UART_PORT
 				DEBUG_ROCKCHIP_RK3562_UART || \
 				DEBUG_ROCKCHIP_RK3568_UART || \
 				DEBUG_ROCKCHIP_RK3576_UART || \
-				DEBUG_ROCKCHIP_RK3588_UART || \
-				DEBUG_ROCKCHIP_RK3399_UART
+				DEBUG_ROCKCHIP_RK3588_UART
 	default 2
 	depends on ARCH_ROCKCHIP
 	help

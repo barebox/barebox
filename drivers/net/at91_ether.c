@@ -18,7 +18,6 @@
 #include <mach/at91/hardware.h>
 #include <mach/at91/at91rm9200_emac.h>
 #include <mach/at91/board.h>
-#include <asm/mach-types.h>
 #include <linux/clk.h>
 #include <linux/mii.h>
 #include <errno.h>
@@ -254,25 +253,11 @@ static int at91_ether_set_ethaddr(struct eth_device *eth, const unsigned char *a
 {
 	int i;
 
-	/* The CSB337 originally used a version of the MicroMonitor bootloader
-	 * which saved Ethernet addresses in the "wrong" order.  Operating
-	 * systems (like Linux) know this, and apply a workaround.  Replicate
-	 * that MicroMonitor behavior so we avoid needing to make such OS code
-	 * care about which bootloader was used.
-	 */
-	if (machine_is_csb337()) {
-		at91_emac_write(AT91_EMAC_SA2H,
-				   (adr[0] <<  8) | (adr[1]));
-		at91_emac_write(AT91_EMAC_SA2L,
-				   (adr[2] << 24) | (adr[3] << 16)
-				 | (adr[4] <<  8) | (adr[5]));
-	} else {
-		at91_emac_write(AT91_EMAC_SA2L,
-				   (adr[3] << 24) | (adr[2] << 16)
-				 | (adr[1] <<  8) | (adr[0]));
-		at91_emac_write(AT91_EMAC_SA2H,
-				   (adr[5] <<  8) | (adr[4]));
-	}
+	at91_emac_write(AT91_EMAC_SA2L,
+			(adr[3] << 24) | (adr[2] << 16) |
+			(adr[1] <<  8) | (adr[0]));
+	at91_emac_write(AT91_EMAC_SA2H,
+			(adr[5] <<  8) | (adr[4]));
 
 	for (i = 0; i < 5; i++)
 		debug ("%02x:", adr[i]);

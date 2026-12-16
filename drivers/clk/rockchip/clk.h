@@ -255,26 +255,6 @@ struct clk;
 #define RK3368_EMMC_CON0		0x418
 #define RK3368_EMMC_CON1		0x41c
 
-#define RK3399_PLL_CON(x)		RK2928_PLL_CON(x)
-#define RK3399_CLKSEL_CON(x)		((x) * 0x4 + 0x100)
-#define RK3399_CLKGATE_CON(x)		((x) * 0x4 + 0x300)
-#define RK3399_SOFTRST_CON(x)		((x) * 0x4 + 0x400)
-#define RK3399_GLB_SRST_FST		0x500
-#define RK3399_GLB_SRST_SND		0x504
-#define RK3399_GLB_CNT_TH		0x508
-#define RK3399_MISC_CON			0x50c
-#define RK3399_RST_CON			0x510
-#define RK3399_RST_ST			0x514
-#define RK3399_SDMMC_CON0		0x580
-#define RK3399_SDMMC_CON1		0x584
-#define RK3399_SDIO_CON0		0x588
-#define RK3399_SDIO_CON1		0x58c
-
-#define RK3399_PMU_PLL_CON(x)		RK2928_PLL_CON(x)
-#define RK3399_PMU_CLKSEL_CON(x)	((x) * 0x4 + 0x80)
-#define RK3399_PMU_CLKGATE_CON(x)	((x) * 0x4 + 0x100)
-#define RK3399_PMU_SOFTRST_CON(x)	((x) * 0x4 + 0x110)
-
 #define RK3506_PMU_CRU_BASE		0x10000
 #define RK3506_PLL_CON(x)		((x) * 0x4 + RK3506_PMU_CRU_BASE)
 #define RK3506_CLKSEL_CON(x)		((x) * 0x4 + 0x300)
@@ -478,7 +458,6 @@ enum rockchip_pll_type {
 	pll_rk3036,
 	pll_rk3066,
 	pll_rk3328,
-	pll_rk3399,
 	pll_rk3588,
 	pll_rk3588_core,
 	pll_rk3588_ddr,
@@ -579,7 +558,7 @@ struct rockchip_pll_rate_table {
 			unsigned int nb;
 		};
 		struct {
-			/* for RK3036/RK3399 */
+			/* for RK3036 */
 			unsigned int fbdiv;
 			unsigned int postdiv1;
 			unsigned int refdiv;

@@ -29,6 +29,19 @@ config UBSAN_NO_ALIGNMENT
 	  Disabling this option on architectures that support unaligned
 	  accesses may produce a lot of false positives.
 
+config UBSAN_SIGNED_WRAP
+	bool "Perform checking for signed arithmetic wrap-around"
+	depends on $(cc-option,-fsanitize=signed-integer-overflow)
+	default UBSAN_STANDALONE
+	help
+	  This option enables -fsanitize=signed-integer-overflow, which checks
+	  for wrap-around of arithmetic operations with signed integers.
+
+	  barebox is built with -fno-strict-overflow, so signed arithmetic
+	  wraps around instead of being undefined. GCC then doesn't check it
+	  at all, and clang only when the check is requested explicitly as
+	  done here, which is what OSS-Fuzz does, too.
+
 config UBSAN_STANDALONE
 	def_bool !SANDBOX
 

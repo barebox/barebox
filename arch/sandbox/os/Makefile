@@ -13,6 +13,11 @@ KBUILD_CPPFLAGS += -D_FILE_OFFSET_BITS=64 -include $(objtree)/include/generated/
 
 KBUILD_CFLAGS := -Wall $(DEBUG_CFLAGS)
 
+# The flags above replace those from scripts/Makefile.warn, -Werror included
+ifneq ($(findstring e, $(KBUILD_EXTRA_WARN))$(CONFIG_WERROR),)
+KBUILD_CFLAGS += -Werror
+endif
+
 NOSTDINC_FLAGS :=
 
 ifeq ($(CONFIG_SANDBOX_LINUX_I386),y)

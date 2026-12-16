@@ -61,7 +61,7 @@ void clps711x_start(void *fdt)
 	/* CLKEN select, SDRAM width=32 */
 	writel(SYSCON2_CLKENSL, SYSCON2);
 
-	/* Setup SDRAM params (64MB, 16Bit*2, CAS=3) */
+	/* Setup SDRAM params (256MBit, 16Bit*2, CAS=3) */
 	writel(SDCONF_CASLAT_3 | SDCONF_SIZE_256 | SDCONF_WIDTH_16 |
 	       SDCONF_CLKCTL | SDCONF_ACTIVE, SDCONF);
 

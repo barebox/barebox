@@ -34,6 +34,7 @@
 	flash: nor@0 {
 		compatible = "cfi-flash";
 		reg = <0 0x00000000 0x02000000>;
+		virtual-reg = <0x90000000>;
 		bank-width = <2>;
 
 		partitions {

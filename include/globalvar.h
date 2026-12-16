@@ -209,4 +209,14 @@ static inline struct param_d *globalvar_add_param_string(const char *name,
 		NULL;
 }
 
+static inline struct param_d *globalvar_add_param(const char *name,
+				int (*set)(struct bobject *bobj,
+					   struct param_d *p, const char *val),
+				const char *(*get)(struct bobject *bobj, struct param_d *p))
+{
+	return IS_ENABLED(CONFIG_GLOBALVAR) ?
+		       dev_add_param(&global_device, name, set, get, PARAM_GLOBALVAR_UNQUALIFIED) :
+		       NULL;
+}
+
 #endif /* __GLOBALVAR_H */

@@ -1,13 +1,20 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import hashlib
-import re
 import os
-import pytest
+import re
 import shutil
 import subprocess
 from pathlib import Path
-from .helper import of_get_property, filter_errors
+
+import pytest
+
+from .helper import (
+    filter_errors,
+    of_get_property,
+    set_of_machine_compatible,  # noqa: F401
+    skip_disabled,
+)
 from .testfs import mkcpio
 
 
@@ -154,3 +161,111 @@ def test_fit(barebox, strategy, testfs, fitimage):
         hashsum = re.split("/dev/mem", hashsum, maxsplit=1)[0].strip()
 
         assert hashsum == hashlib.md5(ramdisks).hexdigest()
+
+
+OF_MACHINE_COMPATIBLE_ITS = """/dts-v1/;
+
+/ {
+	description = "bootm.of_machine_comptabile test";
+	#address-cells = <1>;
+
+	images {
+		kernel {
+			data = /incbin/("kernel.bin");
+			type = "kernel";
+			arch = "arm64";
+			os = "linux";
+			compression = "none";
+			hash-1 {
+				algo = "sha256";
+			};
+		};
+	};
+
+	configurations {
+		default = "conf-default";
+
+		conf-first {
+			description = "first";
+			kernel = "kernel";
+			compatible = "barebox,first", "barebox,common";
+		};
+
+		conf-second {
+			description = "second";
+			kernel = "kernel";
+			compatible = "barebox,second", "barebox,common";
+		};
+
+		conf-default {
+			description = "default";
+			kernel = "kernel";
+			compatible = "barebox,default";
+		};
+	};
+};
+"""
+
+
+@pytest.fixture(scope="module")
+def compat_fit(testfs):
+    path = Path(testfs) / "bootm-of-machine-compatible-fit"
+    shutil.rmtree(path, ignore_errors=True)
+    path.mkdir(parents=True)
+    # bootm refuses images smaller than PAGE_SIZE
+    (path / "kernel.bin").write_bytes(b"not a kernel" * 1024)
+    (path / "of-machine-compatible.its").write_text(OF_MACHINE_COMPATIBLE_ITS)
+
+    try:
+        run(
+            ["mkimage", "-f", "of-machine-compatible.its", "of-machine-compatible.fit"],
+            cwd=path,
+            stdout=subprocess.DEVNULL,
+        )
+    except FileNotFoundError as e:
+        shutil.rmtree(path, ignore_errors=True)
+        pytest.skip(f"missing dependency: {e}")
+
+    yield "/mnt/9p/testfs/bootm-of-machine-compatible-fit/of-machine-compatible.fit"
+
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def check_fit_config(barebox, fitimage, compatibles, expected):
+    set_of_machine_compatible(barebox, compatibles)
+    stdout, _, _ = barebox.run(f"bootm -d -v {fitimage}")
+
+    if expected == "conf-default":
+        assert any("No match found. Trying default." in line for line in stdout), stdout
+    else:
+        assert any(f"matching unit '{expected}' found" in line for line in stdout), stdout
+
+    assert any(f"configuration '{expected}'" in line for line in stdout), stdout
+
+
+@pytest.mark.parametrize(
+    "compatibles,expected",
+    [
+        ("barebox,first barebox,second", "conf-first"),
+        ("barebox,second barebox,first", "conf-second"),
+        ("barebox,missing barebox,second", "conf-second"),
+        ("barebox,missing barebox,common", "conf-first"),
+        ("1", "conf-default"),
+        ("0", "conf-default"),
+        ("barebox,missing", "conf-default"),
+    ],
+    ids=[
+        "first-wins",
+        "second-wins",
+        "skip-missing",
+        "common-compatible",
+        "root-default",
+        "empty-list",
+        "no-match",
+    ],
+)
+def test_fit_machine_compatibles(
+    barebox, barebox_config, compat_fit, compatibles, expected
+):
+    skip_disabled(barebox_config, "CONFIG_BOOTM_FITIMAGE", "CONFIG_CMD_BOOTM")
+    check_fit_config(barebox, compat_fit, compatibles, expected)

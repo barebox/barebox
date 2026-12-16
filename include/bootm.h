@@ -221,6 +221,62 @@ void bootm_set_verify_mode(enum bootm_verify mode);
 bool bootm_signed_images_are_forced(void);
 void bootm_force_signed_images(void);
 
+/**
+ * bootm_machine_compatibles - get the machine compatible strings
+ *
+ * Returns the list of compatible strings used to select matching FIT
+ * configurations and bootloader spec entries. Depending on the configured
+ * mode, the list either contains the leading entries of the root device
+ * tree's "compatible" property up to the configured depth (1 by default), or
+ * the custom list configured with bootm_set_machine_compatibles() or the
+ * global.bootm.of_machine_compatible variable.
+ *
+ * The returned list is internal to bootm and must not be modified or freed
+ * by callers. In root device tree mode it is rebuilt on every call, and the
+ * compatible setter functions replace it, so callers must not retain
+ * pointers to it or its entries across calls to bootm_machine_compatibles()
+ * or the setter functions.
+ *
+ * Return: pointer to the machine compatible string list, possibly empty;
+ * never NULL
+ */
+struct string_list *bootm_machine_compatibles(void);
+
+/**
+ * bootm_set_machine_compatibles_depth - set root DT compatible search depth
+ * @depth: maximum number of leading root device tree compatible strings
+ *
+ * Configures bootm_machine_compatibles() to return up to @depth leading
+ * entries of the root device tree's "compatible" property. A @depth of 0
+ * makes it return an empty list. The default is 1.
+ *
+ * The global variable global.bootm.of_machine_compatible sets the depth
+ * when assigned a decimal number; removing the variable restores the
+ * default.
+ *
+ * Negative values are reserved to indicate that a custom compatible list is
+ * in use, as configured by bootm_set_machine_compatibles().
+ */
+void bootm_set_machine_compatibles_depth(const int depth);
+
+/**
+ * bootm_set_machine_compatibles - set custom machine compatible strings
+ * @compatibles: array of compatible strings
+ * @len: number of entries in @compatibles
+ *
+ * Sets the list returned by bootm_machine_compatibles() to a copy of
+ * @compatibles and selects custom list mode, so the list is no longer
+ * derived from the root device tree. The strings are copied, so the caller
+ * retains ownership of @compatibles and its entries.
+ *
+ * Compatible strings matching the reserved '^[0-9]*:' pattern are rejected,
+ * as numeric prefixes are reserved for the settings of the
+ * global.bootm.of_machine_compatible variable.
+ *
+ * Return: 0 on success, -EINVAL if an entry matches the reserved pattern
+ */
+int bootm_set_machine_compatibles(const char *compatibles[], const size_t len);
+
 #define UIMAGE_SOME_ADDRESS (UIMAGE_INVALID_ADDRESS - 1)
 #define UIMAGE_IS_ADDRESS_VALID(addr) \
 	((addr) != UIMAGE_INVALID_ADDRESS && \

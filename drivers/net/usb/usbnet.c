@@ -153,9 +153,9 @@ static int usbnet_init(struct eth_device *edev)
 		ret = info->reset(dev);
 
 	if (ret) {
-                dev_info(&edev->dev, "open reset fail (%d)", ret);
-                return ret;
-        }
+		dev_info(&edev->dev, "open reset fail (%d)\n", ret);
+		return ret;
+	}
 
 	return 0;
 }

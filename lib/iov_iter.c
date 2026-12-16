@@ -6,7 +6,7 @@
 #include <linux/scatterlist.h>
 #include <linux/uaccess.h>
 
-#define MAX_RW_COUNT (INT_MAX & PAGE_MASK)
+#define MAX_RW_COUNT (INT_MAX & ~(PAGE_SIZE - 1))
 
 static __always_inline
 size_t copy_to_user_iter(void __user *iter_to, size_t progress,

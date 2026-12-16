@@ -538,6 +538,8 @@ int dhcp_request(struct eth_device *edev, const struct dhcp_req_param *param,
 	if (!dhcp_param.retries)
 		dhcp_param.retries = global_dhcp_retries;
 
+	net_set_ip(edev, 0);
+
 	dhcp_con = net_udp_eth_new(edev, IP_BROADCAST, PORT_BOOTPS, dhcp_handler, NULL);
 	if (IS_ERR(dhcp_con)) {
 		ret = PTR_ERR(dhcp_con);
@@ -547,8 +549,6 @@ int dhcp_request(struct eth_device *edev, const struct dhcp_req_param *param,
 	ret = net_udp_bind(dhcp_con, PORT_BOOTPC);
 	if (ret)
 		goto out1;
-
-	net_set_ip(edev, 0);
 
 	dhcp_start = get_time_ns();
 	ret = bootp_request(); /* Basically same as BOOTP */
@@ -630,6 +630,8 @@ int dhcp_set_result(struct eth_device *edev, struct dhcp_result *res)
 	if (res->domainname)
 		net_set_domainname(res->domainname);
 
+	edev->ifup = true;
+
 	if (res->tftp_server_name) {
 		IPaddr_t ip;
 
@@ -671,9 +673,6 @@ int dhcp(struct eth_device *edev, const struct dhcp_req_param *param)
 	ret = dhcp_set_result(edev, res);
 
 	dhcp_result_free(res);
-
-	if (!ret)
-		edev->ifup = true;
 
 	return ret;
 }

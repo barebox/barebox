@@ -72,12 +72,12 @@ int pbl_mmu_setup_from_elf(struct elf_image *elf, unsigned long membase,
 		 */
 		unsigned long addr = p_vaddr + elf->reloc_offset;
 		unsigned long size = p_memsz;
-		unsigned long segment_end = addr + size;
+		u64 segment_end = (u64)addr + size;
 
 		/* Validate segment is within available memory */
 		if (segment_end < addr || /* overflow check */
 		    addr < membase ||
-		    segment_end > membase + memsize) {
+		    segment_end > (u64)membase + memsize) {
 			pr_err("Segment %d outside memory bounds\n", i);
 			return -EINVAL;
 		}

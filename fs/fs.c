@@ -396,6 +396,9 @@ int ftruncate(int fd, loff_t length)
 	if (length < 0)
 		return errno_set(-EINVAL);
 
+	if ((f->f_flags & O_ACCMODE) == O_RDONLY)
+		return errno_set(-EBADF);
+
 	if (!i_size_is_bound(f->f_inode))
 		return 0;
 
@@ -434,6 +437,11 @@ static ssize_t __read(struct file *f, void *buf, size_t count)
 
 	if ((f->f_flags & O_ACCMODE) == O_WRONLY) {
 		ret = -EBADF;
+		goto out;
+	}
+
+	if (!f->f_inode->i_fop->read) {
+		ret = -EINVAL;
 		goto out;
 	}
 
@@ -507,6 +515,19 @@ static ssize_t __write(struct file *f, const void *buf, size_t count)
 
 	if (fsdrv != ramfs_driver)
 		assert_command_context();
+
+	/* e.g. an error code passed as count, see rw_verify_area() in Linux */
+	if ((ssize_t)count < 0) {
+		ret = -EINVAL;
+		goto out;
+	}
+
+	/* pwrite() can place the position anywhere */
+	if (i_size_is_bound(f->f_inode) &&
+	    f->f_pos > MAX_LFS_FILESIZE - (loff_t)count) {
+		ret = -EINVAL;
+		goto out;
+	}
 
 	if (i_size_is_bound(f->f_inode) && f->f_pos + count > f->f_size) {
 		ret = fsdev_truncate(f, f->f_pos + count);
@@ -2674,9 +2695,9 @@ static int do_dentry_open(struct file *f)
 
 	if (f->f_flags & O_TRUNC) {
 		error = fsdev_truncate(f, 0);
-		f->f_size = 0;
 		if (error)
 			goto err_release;
+		f->f_size = 0;
 	}
 
 	if (f->f_flags & O_APPEND)
@@ -2980,6 +3001,9 @@ static int __opendir(DIR *d)
 
 	INIT_LIST_HEAD(&d->entries);
 	rd.dir = d;
+
+	if (!file->f_inode->i_fop->iterate)
+		return -ENOTDIR;
 
 	ret = file->f_inode->i_fop->iterate(file, &rd.ctx);
 	if (ret)

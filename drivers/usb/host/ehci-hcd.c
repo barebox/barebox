@@ -1329,21 +1329,23 @@ submit_int_msg(struct usb_device *dev, unsigned long pipe, void *buffer,
 		return -EINVAL;
 
 	start = get_time_ns();
-	while ((backbuffer = ehci_poll_int_queue(dev, queue)) == NULL)
-		if (is_timeout_non_interruptible(start,
-						 USB_CNTL_TIMEOUT * MSECOND)) {
-			dev_err(&dev->dev,
-				"Timeout poll on interrupt endpoint\n");
-			result = -ETIMEDOUT;
+	while ((backbuffer = ehci_poll_int_queue(dev, queue)) == NULL) {
+		if (is_timeout_non_interruptible(start, interval * MSECOND)) {
+			/* stop the schedule, then pick up a late completion */
+			disable_periodic(ehci);
+			backbuffer = ehci_poll_int_queue(dev, queue);
 			break;
 		}
+	}
 
-	if (backbuffer != buffer) {
+	if (!backbuffer) {
+		dev_dbg(&dev->dev, "Timeout poll on interrupt endpoint\n");
+		result = -ETIMEDOUT;
+	} else if (backbuffer != buffer) {
 		dev_err(&dev->dev,
 			"got wrong buffer back (%p instead of %p)\n",
 			backbuffer, buffer);
-		if (!result)
-			result = -EINVAL;
+		result = -EINVAL;
 	}
 
 	dma_unmap_single(ehci->dev, buffer_dma, length, DMA_BIDIRECTIONAL);

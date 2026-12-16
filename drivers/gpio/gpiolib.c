@@ -259,9 +259,7 @@ EXPORT_SYMBOL_GPL(gpiod_put_array);
 static int gpio_do_set_config(struct gpio_chip *gc, unsigned int offset,
 			      unsigned long config)
 {
-	if (!IS_ENABLED(CONFIG_GPIO_PINCONF))
-		return -ENOSYS;
-	if (!gc->ops->set_config)
+	if (!IS_ENABLED(CONFIG_GPIO_PINCONF) || !gc->ops->set_config)
 		return -ENOTSUPP;
 
 	return gc->ops->set_config(gc, offset, config);
@@ -315,6 +313,22 @@ void gpio_set_value(unsigned gpio, int value)
 }
 EXPORT_SYMBOL(gpio_set_value);
 
+static int gpio_set_open_drain_value_commit(struct gpio_desc *desc, bool value)
+{
+	if (value)
+		return gpiod_direction_input(desc);
+
+	return gpiod_direction_output_raw(desc, 0);
+}
+
+static int gpio_set_open_source_value_commit(struct gpio_desc *desc, bool value)
+{
+	if (value)
+		return gpiod_direction_output_raw(desc, 1);
+
+	return gpiod_direction_input(desc);
+}
+
 /**
  * gpiod_set_value() - assign a gpio's value
  * @desc: gpio whose value will be assigned
@@ -325,8 +339,25 @@ EXPORT_SYMBOL(gpio_set_value);
  */
 void gpiod_set_value(struct gpio_desc *desc, int value)
 {
+	int raw_value;
+
 	VALIDATE_DESC_VOID(desc);
-	gpiod_set_raw_value(desc, gpio_adjust_value(desc, value));
+
+	raw_value = gpio_adjust_value(desc, value);
+
+	/* the emulation toggles the direction, so it needs both callbacks */
+	if (IS_ENABLED(CONFIG_GPIO_PINCONF) &&
+	    desc->chip->ops->direction_input && desc->chip->ops->direction_output) {
+		if (desc->flags & OF_GPIO_OPEN_DRAIN) {
+			gpio_set_open_drain_value_commit(desc, raw_value);
+			return;
+		} else if (desc->flags & OF_GPIO_SINGLE_ENDED) {
+			gpio_set_open_source_value_commit(desc, raw_value);
+			return;
+		}
+	}
+
+	gpiod_set_raw_value(desc, raw_value);
 }
 EXPORT_SYMBOL_GPL(gpiod_set_value);
 
@@ -509,25 +540,27 @@ static int gpio_set_bias(struct gpio_desc *desc)
  */
 int gpiod_direction_output(struct gpio_desc *desc, int value)
 {
-	int ret;
+	int raw_value, ret;
 
 	VALIDATE_DESC(desc);
 
+	raw_value = gpio_adjust_value(desc, value);
+
 	if (IS_ENABLED(CONFIG_GPIO_PINCONF)) {
-		if (desc->flags & (OF_GPIO_OPEN_DRAIN | OF_GPIO_SINGLE_ENDED)) {
+		if (desc->flags & OF_GPIO_OPEN_DRAIN) {
 			/* First see if we can enable open drain in hardware */
 			ret = gpio_set_config(desc, PIN_CONFIG_DRIVE_OPEN_DRAIN);
 			if (!ret)
 				goto set_output_value;
 			/* Emulate open drain by not actively driving the line high */
-			if (value)
+			if (raw_value)
 				return gpiod_direction_input(desc);
 		} else if (desc->flags & OF_GPIO_SINGLE_ENDED) {
 			ret = gpio_set_config(desc, PIN_CONFIG_DRIVE_OPEN_SOURCE);
 			if (!ret)
 				goto set_output_value;
 			/* Emulate open source by not actively driving the line low */
-			if (!value)
+			if (!raw_value)
 				return gpiod_direction_input(desc);
 		} else {
 			gpio_set_config(desc, PIN_CONFIG_DRIVE_PUSH_PULL);
@@ -539,7 +572,7 @@ set_output_value:
 			return ret;
 	}
 
-	return gpiod_direction_output_raw(desc, gpio_adjust_value(desc, value));
+	return gpiod_direction_output_raw(desc, raw_value);
 }
 
 int gpio_direction_active(unsigned gpio, bool value)
@@ -573,7 +606,7 @@ int gpiod_direction_input(struct gpio_desc *desc)
 
 	ret = desc->chip->ops->direction_input(desc->chip,
 					       gpiodesc_chip_offset(desc));
-	if (ret == 0 && IS_ENABLED(CONFIG_GPIO_PINCONF))
+	if (ret == 0)
 		ret = gpio_set_bias(desc);
 
 	return ret;

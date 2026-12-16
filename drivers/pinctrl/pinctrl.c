@@ -37,7 +37,7 @@ static struct pinctrl_device *pin_to_pinctrl(unsigned int pin)
 	struct pinctrl_device *pinctrl;
 
 	list_for_each_entry(pinctrl, &pinctrl_list, list)
-		if (pin > pinctrl->base &&
+		if (pin >= pinctrl->base &&
 		    pin < pinctrl->base + pinctrl->npins)
 			return pinctrl;
 	return NULL;
@@ -184,7 +184,7 @@ struct pinctrl_state *pinctrl_lookup_state(struct pinctrl *pinctrl,
 
 int pinctrl_select_state(struct pinctrl *pinctrl, struct pinctrl_state *state)
 {
-	int ret = -ENODEV;
+	int ret = 0;
 	const __be32 *list;
 	int size, config;
 	phandle phandle;

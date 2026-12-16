@@ -138,6 +138,12 @@ int ext4fs_read_inode(struct ext2_data *data, int ino, struct ext2_inode *inode)
 	sector_t blkno;
 	unsigned int blkoff;
 
+	if (ino < EXT2_ROOT_INO ||
+	    (uint32_t)ino > le32_to_cpu(sblock->total_inodes)) {
+		dev_err(fs->dev, "invalid inode number %u\n", (uint32_t)ino);
+		return -EINVAL;
+	}
+
 	/* It is easier to calculate if the first inode is 0. */
 	ino--;
 	ret = ext4fs_blockgroup(data, ino / le32_to_cpu
@@ -291,7 +297,8 @@ long int read_allocated_block(struct ext2fs_node *node, int fileblock)
 			return ret;
 
 		ret = ext4fs_get_indir_block(node, &data->indir3,
-				le32_to_cpu(data->indir2.data[rblock / perblock_child]) << log2_blksz);
+				le32_to_cpu(data->indir2.data[(rblock / perblock_child) %
+							      perblock_child]) << log2_blksz);
 		if (ret)
 			return ret;
 
@@ -611,7 +618,11 @@ int ext4fs_mount(struct ext_filesystem *fs)
 
 	return 0;
 fail:
+	free(data->indir1.data);
+	free(data->indir2.data);
+	free(data->indir3.data);
 	free(data);
+	fs->data = NULL;
 
 	return ret;
 }

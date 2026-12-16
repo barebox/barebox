@@ -193,6 +193,7 @@ const struct file_operations ext_file_operations = {
 static const char *ext_get_link(struct dentry *dentry, struct inode *inode)
 {
 	struct ext2fs_node *node = to_ext2_node(inode);
+	unsigned int len;
 	int ret;
 
 	if (inode->i_size < sizeof(node->inode.b.symlink))
@@ -200,9 +201,12 @@ static const char *ext_get_link(struct dentry *dentry, struct inode *inode)
 
 	BUG_ON(inode->i_link);
 
-	inode->i_link = zalloc(size_add(inode->i_size, 1));
+	/* Like Linux, read at most the first block, less the terminator */
+	len = min_t(loff_t, inode->i_size, EXT2_BLOCK_SIZE(node->data) - 1);
 
-	ret = ext4fs_read_file(node, 0, inode->i_size, inode->i_link);
+	inode->i_link = zalloc(len + 1);
+
+	ret = ext4fs_read_file(node, 0, len, inode->i_link);
 	if (ret < 0) {
 		free(inode->i_link);
 		inode->i_link = NULL;
@@ -290,13 +294,21 @@ static int ext_probe(struct device *dev)
 	inode = ext_get_inode(sb, 2);
 	if (!inode) {
 		ret = -EINVAL;
-		goto err;
+		goto err_umount;
+	}
+
+	if (!S_ISDIR(inode->i_mode)) {
+		dev_err(dev, "root inode is not a directory\n");
+		ret = -EINVAL;
+		goto err_umount;
 	}
 
 	sb->s_root = d_make_root(inode);
 
 	return 0;
 
+err_umount:
+	ext4fs_umount(fs);
 err:
 	free(fs);
 

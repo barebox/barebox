@@ -58,7 +58,7 @@ static int efivars_create(struct device *dev, const char *pathname,
 	struct efivarfs_inode *inode;
 	efi_guid_t vendor;
 	efi_status_t efiret;
-	u8 dummydata;
+	u8 dummydata = 0;
 	char *name8;
 	s16 *name;
 	int ret;
@@ -227,8 +227,11 @@ static int efivarfs_truncate(struct file *f, loff_t size)
 	struct efi_runtime_services *rt = efile->priv->rt;
 	efi_status_t efiret;
 
+	efile->buf = realloc(efile->buf, size + sizeof(uint32_t));
+	/* what a variable grows by reads back as zeroes */
+	if (size > efile->size)
+		memset(efile->buf + efile->size, 0, size - efile->size);
 	efile->size = size;
-	efile->buf = realloc(efile->buf, efile->size + sizeof(uint32_t));
 
 	efiret = rt->set_variable(efile->name, &efile->vendor,
 				  efile->attributes,

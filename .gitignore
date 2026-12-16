@@ -113,6 +113,7 @@ GTAGS
 /allrandom.config
 /allyes.config
 /compile_commands.json
+/rust-project.json
 
 # coverage data
 default.profdata

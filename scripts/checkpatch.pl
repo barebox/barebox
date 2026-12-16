@@ -75,7 +75,9 @@ my $typedefsfile;
 my $color = "auto";
 my $allow_c99_comments = 1; # Can be overridden by --ignore C99_COMMENT_TOLERANCE
 # git output parsing needs US English output, so first set backtick child process LANGUAGE
-my $git_command ='export LANGUAGE=en_US.UTF-8; git';
+# and force the C locale: with a locale that is not installed git warns on stderr and
+# the warning ends up in the captured output, breaking the commit id lookup
+my $git_command ='export LANGUAGE=en_US.UTF-8 LC_ALL=C; git';
 my $tabsize = 8;
 my ${CONFIG_} = "CONFIG_";
 

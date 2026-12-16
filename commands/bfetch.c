@@ -211,7 +211,8 @@ static void print_header(unsigned *line)
 
 	logo(line);
 	printf(DARK_RED "%s" RESET "@" DARK_RED "%s" RESET "\n",
-		      globalvar_get("user"), globalvar_get("hostname"));
+		      globalvar_get("user") ?: "",
+		      globalvar_get("hostname") ?: "");
 	size += strlen(globalvar_get("user") ?: "");
 	size++;
 	size += strlen(globalvar_get("hostname") ?: "");
@@ -230,8 +231,10 @@ static void print_barebox_info(unsigned *line)
 
 	model = globalvar_get("model");
 	of_property_read_string(of_get_root_node(), "compatible", &compat);
-	if (compat)
+	if (compat && model)
 		print_line("Model", "%s (%s)", model, compat);
+	else if (compat)
+		print_line("Model", "%s", compat);
 	else if (model)
 		print_line("Model", "%s", model);
 

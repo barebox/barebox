@@ -85,8 +85,16 @@ static int do_barebox_update(int argc, char *argv[])
 	if (argc - optind > 0) {
 		data.imagefile = argv[optind];
 	} else if (!repair) {
-		pathbuf = xasprintf("%s/%s-barebox-%s", globalvar_get("net.fetchdir"),
-				    globalvar_get("user"), globalvar_get("hostname"));
+		const char *fetchdir = globalvar_get("net.fetchdir");
+
+		if (!fetchdir || !*fetchdir) {
+			pr_err("global.net.fetchdir is not set\n");
+			return COMMAND_ERROR_USAGE;
+		}
+
+		pathbuf = xasprintf("%s/%s-barebox-%s", fetchdir,
+				    globalvar_get("user") ?: "",
+				    globalvar_get("hostname") ?: "");
 		data.imagefile = pathbuf;
 	}
 

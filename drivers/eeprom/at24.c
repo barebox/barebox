@@ -373,6 +373,7 @@ static int at24_probe(struct device *dev)
 	unsigned i, num_addresses;
 	const char *devname;
 	const char *alias;
+	u8 test_byte;
 
 	if (dev->platform_data) {
 		chip = *(struct at24_platform_data *)dev->platform_data;
@@ -486,6 +487,11 @@ static int at24_probe(struct device *dev)
 	at24->nvmem_config.word_size = 1;
 	at24->nvmem_config.size = chip.byte_len;
 	at24->nvmem_config.id = devid;
+
+	/* Perform a one-byte test read to verify that the chip is functional */
+	err = at24_read(at24, &test_byte, 0, 1);
+	if (err != 1)
+		goto err_devfs_create;
 
 	at24->nvmem = nvmem_register(&at24->nvmem_config);
 	err = PTR_ERR_OR_ZERO(at24->nvmem);

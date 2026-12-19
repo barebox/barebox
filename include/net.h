@@ -394,9 +394,7 @@ static inline int resolv(const char *host, IPaddr_t *ip)
  */
 static inline bool is_zero_ether_addr(const struct ethaddr *ethaddr)
 {
-	const u8 *addr = ethaddr->addr;
-
-	return !(addr[0] | addr[1] | addr[2] | addr[3] | addr[4] | addr[5]);
+	return !memcmp(ethaddr, &(struct ethaddr){ { 0 } }, sizeof(*ethaddr));
 }
 
 /**
@@ -430,9 +428,16 @@ static inline bool is_local_ether_addr(const struct ethaddr *ethaddr)
  */
 static inline bool is_broadcast_ether_addr(const struct ethaddr *ethaddr)
 {
-	const u8 *addr = ethaddr->addr;
-
-	return (addr[0] & addr[1] & addr[2] & addr[3] & addr[4] & addr[5]) == 0xff;
+	return !memcmp(ethaddr,
+			   &(struct ethaddr){ {
+				   0xff,
+				   0xff,
+				   0xff,
+				   0xff,
+				   0xff,
+				   0xff,
+			   } },
+			   sizeof(*ethaddr));
 }
 
 /**

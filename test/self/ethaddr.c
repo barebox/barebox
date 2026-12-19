@@ -153,6 +153,48 @@ static void test_ether_addr_u64_conversion(void)
 	assert_ethaddr_eq(&addr, &ethaddr_bcast);
 }
 
+static void test_ethaddr_from_be_words(void)
+{
+	struct ethaddr addr;
+
+	ethaddr_from_be_words(&addr, 0x00112233, 0x4455);
+	assert_ethaddr_eq(&addr, &ethaddr_sample);
+
+	/* the upper 16 bits of lo are ignored */
+	ethaddr_from_be_words(&addr, 0x00112233, 0xdead4455);
+	assert_ethaddr_eq(&addr, &ethaddr_sample);
+
+	ethaddr_from_be_words(&addr, 0x01020304, 0x0506);
+	assert_ethaddr_eq(&addr, &ETHADDR(0x01, 0x02, 0x03, 0x04, 0x05, 0x06));
+
+	ethaddr_from_be_words(&addr, 0, 0);
+	assert_ethaddr_eq(&addr, &ethaddr_zero);
+
+	ethaddr_from_be_words(&addr, 0xffffffff, 0xffffffff);
+	assert_ethaddr_eq(&addr, &ethaddr_bcast);
+}
+
+static void test_ethaddr_from_le_words(void)
+{
+	struct ethaddr addr;
+
+	ethaddr_from_le_words(&addr, 0x33221100, 0x5544);
+	assert_ethaddr_eq(&addr, &ethaddr_sample);
+
+	/* the upper 16 bits of lo are ignored */
+	ethaddr_from_le_words(&addr, 0x33221100, 0xdead5544);
+	assert_ethaddr_eq(&addr, &ethaddr_sample);
+
+	ethaddr_from_le_words(&addr, 0x04030201, 0x0605);
+	assert_ethaddr_eq(&addr, &ETHADDR(0x01, 0x02, 0x03, 0x04, 0x05, 0x06));
+
+	ethaddr_from_le_words(&addr, 0, 0);
+	assert_ethaddr_eq(&addr, &ethaddr_zero);
+
+	ethaddr_from_le_words(&addr, 0xffffffff, 0xffffffff);
+	assert_ethaddr_eq(&addr, &ethaddr_bcast);
+}
+
 static void test_eth_addr_inc(void)
 {
 	struct ethaddr addr = ethaddr_sample;
@@ -270,6 +312,8 @@ static void test_ethaddr(void)
 	test_ethaddr_bits();
 	test_is_valid_ether_addr();
 	test_ether_addr_u64_conversion();
+	test_ethaddr_from_be_words();
+	test_ethaddr_from_le_words();
 	test_eth_addr_inc();
 	test_eth_addr_dec();
 	test_eth_addr_add();

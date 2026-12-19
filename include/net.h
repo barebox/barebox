@@ -537,6 +537,42 @@ static inline void u64_to_ether_addr(u64 u, struct ethaddr *ethaddr)
 }
 
 /**
+ * ethaddr_from_be_words - Construct an Ethernet address from two words
+ * @ethaddr: the Ethernet address to fill
+ * @hi: most significant word: octets 0-3 in big-endian order
+ * @lo: least significant word: octets 4-5 in big-endian order (low 16 bits)
+ *
+ * The upper 16 bits of @lo are ignored.
+ */
+static inline void ethaddr_from_be_words(struct ethaddr *ethaddr, u32 hi, u32 lo)
+{
+	ethaddr->addr[0] = (hi >> 24) & 0xff;
+	ethaddr->addr[1] = (hi >> 16) & 0xff;
+	ethaddr->addr[2] = (hi >> 8) & 0xff;
+	ethaddr->addr[3] = hi & 0xff;
+	ethaddr->addr[4] = (lo >> 8) & 0xff;
+	ethaddr->addr[5] = lo & 0xff;
+}
+
+/**
+ * ethaddr_from_le_words - Construct an Ethernet address from two words
+ * @ethaddr: the Ethernet address to fill
+ * @hi: most significant word: octets 0-3 in little-endian order
+ * @lo: least significant word: octets 4-5 in little-endian order (low 16 bits)
+ *
+ * The upper 16 bits of @lo are ignored.
+ */
+static inline void ethaddr_from_le_words(struct ethaddr *ethaddr, u32 hi, u32 lo)
+{
+	ethaddr->addr[0] = hi & 0xff;
+	ethaddr->addr[1] = (hi >> 8) & 0xff;
+	ethaddr->addr[2] = (hi >> 16) & 0xff;
+	ethaddr->addr[3] = (hi >> 24) & 0xff;
+	ethaddr->addr[4] = lo & 0xff;
+	ethaddr->addr[5] = (lo >> 8) & 0xff;
+}
+
+/**
  * eth_addr_dec - Decrement the given MAC address
  *
  * @ethaddr: the Ethernet address to decrement

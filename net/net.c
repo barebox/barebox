@@ -453,8 +453,8 @@ int generate_ether_addr(struct eth_device *edev, struct ethaddr *ethaddr)
 
 	memcpy(ethaddr->addr, &id.b, ETH_ALEN);
 
-	ethaddr->addr[0] &= 0xfe;	/* clear multicast bit */
-	ethaddr->addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
+	ethaddr->addr[0] &= ~ETHADDR_MULTICAST_BIT;
+	ethaddr->addr[0] |= ETHADDR_LOCAL_BIT;
 
 	return 0;
 }

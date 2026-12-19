@@ -11,6 +11,7 @@
 
 #include <driver.h>
 #include <linux/types.h>
+#include <linux/bits.h>
 #include <param.h>
 #include <malloc.h>
 #include <stdlib.h>
@@ -40,6 +41,10 @@
 struct ethaddr {
 	u8 addr[ETH_ALEN];
 };
+
+/* Bits in the first octet of an Ethernet address (IEEE 802) */
+#define ETHADDR_MULTICAST_BIT	BIT(0)	/* I/G bit: group address (multicast/broadcast) */
+#define ETHADDR_LOCAL_BIT	BIT(1)	/* U/L bit: locally administered address */
 
 struct device;
 
@@ -403,7 +408,7 @@ static inline bool is_zero_ether_addr(const struct ethaddr *ethaddr)
  */
 static inline bool is_multicast_ether_addr(const struct ethaddr *ethaddr)
 {
-	return 0x01 & ethaddr->addr[0];
+	return ethaddr->addr[0] & ETHADDR_MULTICAST_BIT;
 }
 
 /**
@@ -414,7 +419,7 @@ static inline bool is_multicast_ether_addr(const struct ethaddr *ethaddr)
  */
 static inline bool is_local_ether_addr(const struct ethaddr *ethaddr)
 {
-	return 0x02 & ethaddr->addr[0];
+	return ethaddr->addr[0] & ETHADDR_LOCAL_BIT;
 }
 
 /**
@@ -490,8 +495,8 @@ static inline void random_ether_addr(struct ethaddr *ethaddr)
 {
 	clocksource_srand();
 	get_noncrypto_bytes(ethaddr->addr, ETH_ALEN);
-	ethaddr->addr[0] &= 0xfe;	/* clear multicast bit */
-	ethaddr->addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
+	ethaddr->addr[0] &= ~ETHADDR_MULTICAST_BIT;
+	ethaddr->addr[0] |= ETHADDR_LOCAL_BIT;
 }
 
 /**

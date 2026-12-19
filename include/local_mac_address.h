@@ -30,8 +30,8 @@ static inline int local_mac_address_register(int ethid, char * oui)
 	for (i = 0; i < nb_oui; i++)
 		ethaddr.addr[i] = oui[i];
 
-	ethaddr.addr[0] &= 0xfe;	/* clear multicast bit */
-	ethaddr.addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
+	ethaddr.addr[0] &= ~ETHADDR_MULTICAST_BIT;
+	ethaddr.addr[0] |= ETHADDR_LOCAL_BIT;
 
 	eth_register_ethaddr(ethid, &ethaddr);
 

@@ -106,6 +106,23 @@ static void test_is_local_ether_addr(void)
 	assert_cond(!is_local_ether_addr(&addr));
 }
 
+static void test_ethaddr_bits(void)
+{
+	struct ethaddr addr = ethaddr_zero;
+
+	addr.addr[0] = ETHADDR_MULTICAST_BIT;
+	assert_cond(is_multicast_ether_addr(&addr));
+	assert_cond(!is_local_ether_addr(&addr));
+
+	addr.addr[0] = ETHADDR_LOCAL_BIT;
+	assert_cond(!is_multicast_ether_addr(&addr));
+	assert_cond(is_local_ether_addr(&addr));
+
+	addr.addr[0] = ETHADDR_MULTICAST_BIT | ETHADDR_LOCAL_BIT;
+	assert_cond(is_multicast_ether_addr(&addr));
+	assert_cond(is_local_ether_addr(&addr));
+}
+
 static void test_is_valid_ether_addr(void)
 {
 	assert_cond(!is_valid_ether_addr(&ethaddr_zero));
@@ -250,6 +267,7 @@ static void test_ethaddr(void)
 	test_is_broadcast_ether_addr();
 	test_is_multicast_ether_addr();
 	test_is_local_ether_addr();
+	test_ethaddr_bits();
 	test_is_valid_ether_addr();
 	test_ether_addr_u64_conversion();
 	test_eth_addr_inc();

@@ -103,7 +103,7 @@ static int haba_ip_get_macb_ethaddr(struct ethaddr *ethaddr)
 	ethaddr->addr[5] = (top >> 8) & 0xff;
 
 	/* valid and not private */
-	if (is_valid_ether_addr(ethaddr) && !(ethaddr->addr[0] & 0x02))
+	if (is_valid_ether_addr(ethaddr) && !(ethaddr->addr[0] & ETHADDR_LOCAL_BIT))
 		return 0;
 
 	return -EINVAL;

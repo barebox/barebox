@@ -357,12 +357,12 @@ static int ag71xx_ether_mii_write(struct mii_bus *miidev, int phy_addr,
 }
 
 static int ag71xx_ether_set_ethaddr(struct eth_device *edev,
-				    const unsigned char *adr)
+				    const struct ethaddr *ethaddr)
 {
 	return 0;
 }
 
-static int ag71xx_ether_get_ethaddr(struct eth_device *edev, unsigned char *adr)
+static int ag71xx_ether_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	/* We have no eeprom */
 	return -ENODEV;

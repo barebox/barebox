@@ -933,13 +933,11 @@ struct param_d *bobject_add_param_ip(bobject_t _bobj, const char *name,
 
 struct param_mac {
 	struct param_d param;
-	char *mac;
-	u8 mac_str[sizeof("xx:xx:xx:xx:xx:xx")];
+	struct ethaddr *ethaddr;
+	u8 ethaddr_str[sizeof("xx:xx:xx:xx:xx:xx")];
 	int (*set)(struct param_d *p, void *priv);
 	int (*get)(struct param_d *p, void *priv);
 };
-
-int string_to_ethaddr(const char *str, u8 enetaddr[6]);
 
 static inline struct param_mac *to_param_mac(struct param_d *p)
 {
@@ -950,15 +948,15 @@ static int param_mac_set(struct bobject *bobj, struct param_d *p,
 			 const char *val)
 {
 	struct param_mac *pm = to_param_mac(p);
-	char mac_save[6];
+	struct ethaddr ethaddr_save;
 	int ret;
 
 	if (!val)
 		return -EINVAL;
 
-	memcpy(mac_save, pm->mac, 6);
+	ethaddr_save = *pm->ethaddr;
 
-	ret = string_to_ethaddr(val, pm->mac);
+	ret = string_to_ethaddr(val, pm->ethaddr);
 	if (ret)
 		goto out;
 
@@ -971,7 +969,7 @@ static int param_mac_set(struct bobject *bobj, struct param_d *p,
 
 	return 0;
 out:
-	memcpy(pm->mac, mac_save, 6);
+	*pm->ethaddr = ethaddr_save;
 
 	return ret;
 }
@@ -987,7 +985,7 @@ static const char *param_mac_get(struct bobject *bobj, struct param_d *p)
 			return NULL;
 	}
 
-	sprintf(p->value, "%pM", pm->mac);
+	sprintf(p->value, "%pM", pm->ethaddr->addr);
 
 	return p->value;
 }
@@ -995,18 +993,18 @@ static const char *param_mac_get(struct bobject *bobj, struct param_d *p)
 struct param_d *bobject_add_param_mac(bobject_t _bobj, const char *name,
 				  int (*set)(struct param_d *p, void *priv),
 				  int (*get)(struct param_d *p, void *priv),
-				  u8 *mac, void *priv)
+				  struct ethaddr *ethaddr, void *priv)
 {
 	struct bobject *bobj = _bobj.bobj;
 	struct param_mac *pm;
 	int ret;
 
 	pm = xzalloc(sizeof(*pm));
-	pm->mac = mac;
+	pm->ethaddr = ethaddr;
 	pm->set = set;
 	pm->get = get;
 	pm->param.driver_priv = priv;
-	pm->param.value = pm->mac_str;
+	pm->param.value = pm->ethaddr_str;
 	pm->param.type = PARAM_TYPE_MAC;
 
 	ret = __bobject_add_param(&pm->param, bobj, name,

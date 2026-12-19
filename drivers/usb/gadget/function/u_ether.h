@@ -127,12 +127,12 @@ int gether_get_host_addr_cdc(struct eth_device *net, char *host_addr, int len);
 /**
  * gether_get_host_addr_u8 - get an ethernet-over-usb link host address
  * @net: device representing this link
- * @host_mac: place to store the eth address of the host
+ * @host_ethaddr: place to store the eth address of the host
  *
  * This gets the binary formatted host-side Ethernet address of this
  * ethernet-over-usb link.
  */
-void gether_get_host_addr_u8(struct eth_device *net, u8 host_mac[ETH_ALEN]);
+void gether_get_host_addr_u8(struct eth_device *net, struct ethaddr *host_ethaddr);
 
 /**
  * gether_set_qmult - initialize an ethernet-over-usb link with a multiplier

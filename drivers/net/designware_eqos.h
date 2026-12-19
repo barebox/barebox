@@ -8,11 +8,12 @@
 
 struct eqos;
 struct eth_device;
+struct ethaddr;
 
 struct eqos_ops {
 	int (*init)(struct device *dev, struct eqos *priv);
-	int (*get_ethaddr)(struct eth_device *dev, unsigned char *mac);
-	int (*set_ethaddr)(struct eth_device *edev, const unsigned char *mac);
+	int (*get_ethaddr)(struct eth_device *dev, struct ethaddr *ethaddr);
+	int (*set_ethaddr)(struct eth_device *edev, const struct ethaddr *ethaddr);
 	void (*adjust_link)(struct eth_device *edev);
 	void (*fix_reset)(struct eqos *, unsigned int *reg);
 	unsigned long (*get_csr_clk_rate)(struct eqos *);
@@ -48,7 +49,7 @@ struct eqos {
 	struct eth_device netdev;
 	struct mii_bus miibus;
 
-	u8 macaddr[6];
+	struct ethaddr ethaddr;
 
 	u32 tx_currdescnum, rx_currdescnum;
 
@@ -75,8 +76,8 @@ struct device;
 int eqos_probe(struct device *dev, const struct eqos_ops *ops, void *priv);
 void eqos_remove(struct device *dev);
 
-int eqos_get_ethaddr(struct eth_device *edev, unsigned char *mac);
-int eqos_set_ethaddr(struct eth_device *edev, const unsigned char *mac);
+int eqos_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr);
+int eqos_set_ethaddr(struct eth_device *edev, const struct ethaddr *ethaddr);
 void eqos_adjust_link(struct eth_device *edev);
 
 #define eqos_dbg(eqos, ...) dev_dbg(&eqos->netdev.dev, __VA_ARGS__)

@@ -527,7 +527,7 @@ static void am65_cpsw_stop(struct eth_device *edev)
 }
 
 static int am65_cpsw_am654_get_efuse_macid(struct am65_cpsw_port *port,
-					   u8 *mac_addr)
+					   struct ethaddr *ethaddr)
 {
 	u32 mac_lo, mac_hi, offset;
 	struct regmap *syscon;
@@ -547,35 +547,31 @@ static int am65_cpsw_am654_get_efuse_macid(struct am65_cpsw_port *port,
 	regmap_read(syscon, offset, &mac_lo);
 	regmap_read(syscon, offset + 4, &mac_hi);
 
-	mac_addr[0] = (mac_hi >> 8) & 0xff;
-	mac_addr[1] = mac_hi & 0xff;
-	mac_addr[2] = (mac_lo >> 24) & 0xff;
-	mac_addr[3] = (mac_lo >> 16) & 0xff;
-	mac_addr[4] = (mac_lo >> 8) & 0xff;
-	mac_addr[5] = mac_lo & 0xff;
+	/* mac_hi holds octets 0-1, mac_lo octets 2-5, big-endian */
+	u64_to_ether_addr(((u64)mac_hi << 32) | mac_lo, ethaddr);
 
 	return 0;
 }
 
-static int am65_cpsw_get_ethaddr(struct eth_device *edev, unsigned char *mac)
+static int am65_cpsw_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct am65_cpsw_port *port = edev_to_port(edev);
 
-	am65_cpsw_am654_get_efuse_macid(port, mac);
+	am65_cpsw_am654_get_efuse_macid(port, ethaddr);
 
 	return 0;
 }
 
-#define mac_hi(mac)	(((mac)[0] << 0) | ((mac)[1] << 8) |    \
-			 ((mac)[2] << 16) | ((mac)[3] << 24))
-#define mac_lo(mac)	(((mac)[4] << 0) | ((mac)[5] << 8))
+#define mac_hi(ethaddr)	(((ethaddr)->addr[0] << 0) | ((ethaddr)->addr[1] << 8) |    \
+			 ((ethaddr)->addr[2] << 16) | ((ethaddr)->addr[3] << 24))
+#define mac_lo(ethaddr)	(((ethaddr)->addr[4] << 0) | ((ethaddr)->addr[5] << 8))
 
-static int am65_cpsw_set_ethaddr(struct eth_device *edev, const unsigned char *mac)
+static int am65_cpsw_set_ethaddr(struct eth_device *edev, const struct ethaddr *ethaddr)
 {
 	struct am65_cpsw_port *port = edev_to_port(edev);
 
-	writel(mac_hi(mac), port->port_base + AM65_CPSW_PN_REG_SA_H);
-	writel(mac_lo(mac), port->port_base + AM65_CPSW_PN_REG_SA_L);
+	writel(mac_hi(ethaddr), port->port_base + AM65_CPSW_PN_REG_SA_H);
+	writel(mac_lo(ethaddr), port->port_base + AM65_CPSW_PN_REG_SA_L);
 
 	return 0;
 }

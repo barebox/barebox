@@ -53,6 +53,7 @@ config SELFTEST_ENABLE_ALL
 	select SELFTEST_DIGEST if DIGEST
 	select SELFTEST_MMU if MMU
 	select SELFTEST_STRING
+	select SELFTEST_ETHADDR if NET
 	select SELFTEST_SETJMP if ARCH_HAS_SJLJ
 	select SELFTEST_REGULATOR if REGULATOR_FIXED
 	select SELFTEST_RESOURCE
@@ -175,6 +176,10 @@ config SELFTEST_DIGEST
 config SELFTEST_STRING
 	bool "String library selftest"
 	select VERSION_CMP
+
+config SELFTEST_ETHADDR
+	bool "Ethernet address selftest"
+	depends on NET
 
 config SELFTEST_SETJMP
 	bool "setjmp/longjmp library selftest"

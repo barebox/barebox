@@ -24,7 +24,8 @@
 
 static void duckbill_get_ethaddr(void)
 {
-	u8 mac_ocotp[3], mac[6];
+	u8 mac_ocotp[3];
+	struct ethaddr ethaddr;
 	int ret;
 
 	ret = mxs_ocotp_read(mac_ocotp, 3, 0);
@@ -33,14 +34,14 @@ static void duckbill_get_ethaddr(void)
 		return;
 	}
 
-	mac[0] = 0x00;
-	mac[1] = 0x04;
-	mac[2] = 0x9f;
-	mac[3] = mac_ocotp[2];
-	mac[4] = mac_ocotp[1];
-	mac[5] = mac_ocotp[0];
+	ethaddr.addr[0] = 0x00;
+	ethaddr.addr[1] = 0x04;
+	ethaddr.addr[2] = 0x9f;
+	ethaddr.addr[3] = mac_ocotp[2];
+	ethaddr.addr[4] = mac_ocotp[1];
+	ethaddr.addr[5] = mac_ocotp[0];
 
-	eth_register_ethaddr(0, mac);
+	eth_register_ethaddr(0, &ethaddr);
 }
 
 static struct fsl_usb2_platform_data usb_pdata = {

@@ -74,12 +74,14 @@ enum reset_state {
 	REMOVE,
 };
 
+struct ethaddr;
+
 struct ar231x_eth_platform_data {
 	u32 base_reset;
 	u32 reset_mac;
 	u32 reset_phy;
 
-	u8 *mac;
+	struct ethaddr *ethaddr;
 
 	void (*reset_bit)(u32 val, enum reset_state state);
 };

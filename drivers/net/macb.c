@@ -539,12 +539,11 @@ static int macb_phy_write(struct mii_bus *bus, int addr, int reg, u16 value)
 	return 0;
 }
 
-static int macb_get_ethaddr(struct eth_device *edev, unsigned char *adr)
+static int macb_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct macb_device *macb = edev->priv;
 	u32 bottom;
 	u16 top;
-	u8 addr[6];
 	int i;
 
 	/* Check all 4 address register for vaild address */
@@ -552,29 +551,23 @@ static int macb_get_ethaddr(struct eth_device *edev, unsigned char *adr)
 		bottom = macb_or_gem_readl(macb, SA1B + i * 8);
 		top = macb_or_gem_readl(macb, SA1T + i * 8);
 
-		addr[0] = bottom & 0xff;
-		addr[1] = (bottom >> 8) & 0xff;
-		addr[2] = (bottom >> 16) & 0xff;
-		addr[3] = (bottom >> 24) & 0xff;
-		addr[4] = top & 0xff;
-		addr[5] = (top >> 8) & 0xff;
+		ethaddr_from_le_words(ethaddr, bottom, top);
 
-		if (is_valid_ether_addr(addr)) {
-			memcpy(adr, addr, sizeof(addr));
+		if (is_valid_ether_addr(ethaddr))
 			return 0;
-		}
 	}
 
 	return -1;
 }
 
-static int macb_set_ethaddr(struct eth_device *edev, const unsigned char *adr)
+static int macb_set_ethaddr(struct eth_device *edev, const struct ethaddr *ethaddr)
 {
 	struct macb_device *macb = edev->priv;
 
 	/* set hardware address */
-	macb_or_gem_writel(macb, SA1B, adr[0] | adr[1] << 8 | adr[2] << 16 | adr[3] << 24);
-	macb_or_gem_writel(macb, SA1T, adr[4] | adr[5] << 8);
+	macb_or_gem_writel(macb, SA1B, ethaddr->addr[0] | ethaddr->addr[1] << 8 |
+			   ethaddr->addr[2] << 16 | ethaddr->addr[3] << 24);
+	macb_or_gem_writel(macb, SA1T, ethaddr->addr[4] | ethaddr->addr[5] << 8);
 
 	return 0;
 }

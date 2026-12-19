@@ -58,23 +58,23 @@ int wolfvision_register_ethaddr(void)
 {
 	struct device_node *eth0;
 	struct state *state;
-	char mac[ETH_ALEN];
+	struct ethaddr ethaddr;
 	int ret;
 
 	state = state_by_alias("state");
 	if (!state)
 		return -ENOENT;
 
-	ret = state_read_mac(state, "mac-address", mac);
+	ret = state_read_mac(state, "mac-address", &ethaddr);
 	if (ret)
 		return ret;
 
-	if (!is_valid_ether_addr(mac))
+	if (!is_valid_ether_addr(&ethaddr))
 		return -EINVAL;
 
 	eth0 = of_find_node_by_alias(of_get_root_node(), "ethernet0");
 	if (eth0)
-		of_eth_register_ethaddr(eth0, mac);
+		of_eth_register_ethaddr(eth0, &ethaddr);
 
 	return 0;
 }

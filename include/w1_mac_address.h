@@ -17,7 +17,7 @@
  */
 static inline int w1_local_mac_address_register(int ethid, char * oui, char *w1_dev)
 {
-	char addr[6];
+	struct ethaddr ethaddr;
 	const char *val;
 	u64 id;
 	int nb_oui = 0;
@@ -29,7 +29,7 @@ static inline int w1_local_mac_address_register(int ethid, char * oui, char *w1_
 		nb_oui = 3;
 
 		for (i = 0; i < nb_oui; i++)
-			addr[i] = oui[i];
+			ethaddr.addr[i] = oui[i];
 	}
 
 	tmp = xasprintf("%s.id", w1_dev);
@@ -47,12 +47,12 @@ static inline int w1_local_mac_address_register(int ethid, char * oui, char *w1_
 	}
 
 	for (i = nb_oui, shift = 40; i < 6; i++, shift -= 8)
-		addr[i] = (id >> shift) & 0xff;
+		ethaddr.addr[i] = (id >> shift) & 0xff;
 
-	addr[0] &= 0xfe;	/* clear multicast bit */
-	addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
+	ethaddr.addr[0] &= ~ETHADDR_MULTICAST_BIT;
+	ethaddr.addr[0] |= ETHADDR_LOCAL_BIT;
 
-	eth_register_ethaddr(ethid, addr);
+	eth_register_ethaddr(ethid, &ethaddr);
 
 err:
 	free(tmp);

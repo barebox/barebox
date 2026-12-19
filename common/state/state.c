@@ -807,12 +807,12 @@ struct state *state_by_alias(const char *alias)
 	return state_by_node(node);
 }
 
-int state_read_mac(struct state *state, const char *name, u8 *buf)
+int state_read_mac(struct state *state, const char *name, struct ethaddr *ethaddr)
 {
 	struct state_variable *svar;
 	struct state_mac *mac;
 
-	if (!state || !name || !buf)
+	if (!state || !name || !ethaddr)
 		return -EINVAL;
 
 	svar = state_find_var(state, name);
@@ -823,7 +823,7 @@ int state_read_mac(struct state *state, const char *name, u8 *buf)
 		return -EINVAL;
 
 	mac = to_state_mac(svar);
-	memcpy(buf, mac->value, 6);
+	*ethaddr = mac->ethaddr;
 
 	return 0;
 }

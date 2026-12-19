@@ -25,12 +25,12 @@
 extern struct ar231x_board_data ar231x_board;
 
 static void
-ar231x_print_mac(unsigned char *mac)
+ar231x_print_mac(struct ethaddr *ethaddr)
 {
 	int i;
 	for (i = 0; i < 5; i++)
-		printf("%02x:", mac[i]);
-	printf("%02x\n", mac[5]);
+		printf("%02x:", ethaddr->addr[i]);
+	printf("%02x\n", ethaddr->addr[5]);
 }
 
 #ifdef DEBUG_BOARD
@@ -90,13 +90,13 @@ ar231x_print_board_config(struct ar231x_board_config *config)
 	printf(TAB_1 "Calculated Freq:" TAB_1 "%u\n", config->cnt_freq);
 
 	printf(TAB_1 "wlan0 mac:" TAB_2);
-	ar231x_print_mac(config->wlan0_mac);
+	ar231x_print_mac((struct ethaddr *)config->wlan0_mac);
 	printf(TAB_1 "wlan1 mac:" TAB_2);
-	ar231x_print_mac(config->wlan1_mac);
+	ar231x_print_mac((struct ethaddr *)config->wlan1_mac);
 	printf(TAB_1 "eth0 mac:" TAB_2);
-	ar231x_print_mac(config->enet0_mac);
+	ar231x_print_mac((struct ethaddr *)config->enet0_mac);
 	printf(TAB_1 "eth1 mac:" TAB_2);
-	ar231x_print_mac(config->enet1_mac);
+	ar231x_print_mac((struct ethaddr *)config->enet1_mac);
 
 	printf(TAB_1 "Pseudo PCIID:" TAB_2 "%04x\n", config->pci_id);
 	printf(TAB_1 "Mem capacity:" TAB_2 "%u\n", config->mem_cap);
@@ -116,13 +116,13 @@ ar231x_cksum16(u8 *data, int size)
 }
 
 static void
-ar231x_check_mac(u8 *addr)
+ar231x_check_mac(struct ethaddr *ethaddr)
 {
-	if (!is_valid_ether_addr(addr)) {
+	if (!is_valid_ether_addr(ethaddr)) {
 		pr_warn("config: no valid mac was found. "
 				"Generating random mac: ");
-		random_ether_addr(addr);
-		ar231x_print_mac(addr);
+		random_ether_addr(ethaddr);
+		ar231x_print_mac(ethaddr);
 	}
 }
 
@@ -179,6 +179,6 @@ ar231x_find_config(u8 *flash_limit)
 	}
 
 	/* We do not care about wlans here */
-	ar231x_check_mac(config->enet0_mac);
-	ar231x_check_mac(config->enet1_mac);
+	ar231x_check_mac((struct ethaddr *)config->enet0_mac);
+	ar231x_check_mac((struct ethaddr *)config->enet1_mac);
 }

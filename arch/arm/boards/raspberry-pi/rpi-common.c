@@ -69,12 +69,12 @@ struct rpi_property_fixup_data {
 
 static void rpi_set_usbethaddr(void)
 {
-	u8 mac[ETH_ALEN];
+	struct ethaddr ethaddr;
 
-	if (rpi_get_usbethaddr(mac))
+	if (rpi_get_usbethaddr(&ethaddr))
 		return; /* Ignore error; not critical */
 
-	eth_register_ethaddr(0, mac);
+	eth_register_ethaddr(0, &ethaddr);
 }
 
 static void rpi_set_usbotg(const char *alias)

@@ -18,22 +18,22 @@
  */
 static inline int local_mac_address_register(int ethid, char * oui)
 {
-	char addr[6];
+	struct ethaddr ethaddr;
 	int nb_oui = 3;
 	int i;
 
 	if (!oui)
 		return -EINVAL;
 
-	random_ether_addr(addr);
+	random_ether_addr(&ethaddr);
 
 	for (i = 0; i < nb_oui; i++)
-		addr[i] = oui[i];
+		ethaddr.addr[i] = oui[i];
 
-	addr[0] &= 0xfe;	/* clear multicast bit */
-	addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
+	ethaddr.addr[0] &= ~ETHADDR_MULTICAST_BIT;
+	ethaddr.addr[0] |= ETHADDR_LOCAL_BIT;
 
-	eth_register_ethaddr(ethid, addr);
+	eth_register_ethaddr(ethid, &ethaddr);
 
 	return 0;
 }

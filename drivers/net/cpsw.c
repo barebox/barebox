@@ -172,7 +172,7 @@ struct cpsw_priv {
 	u32				version;
 	struct cpsw_platform_data	data;
 	int				host_port;
-	uint8_t				mac_addr[6];
+	struct ethaddr			ethaddr;
 
 	struct cpsw_regs		*regs;
 	void				*dma_regs;
@@ -244,23 +244,25 @@ DEFINE_ALE_FIELD(vlan_reg_mcast,	16,	3)
 DEFINE_ALE_FIELD(vlan_unreg_mcast,	8,	3)
 DEFINE_ALE_FIELD(vlan_member_list,	0,	3)
 
-static char ethbdaddr[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+static struct ethaddr bcast_ethaddr = {
+	.addr = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff },
+};
 
 /* The MAC address field in the ALE entry cannot be macroized as above */
-static void cpsw_ale_get_addr(u32 *ale_entry, u8 *addr)
+static void cpsw_ale_get_addr(u32 *ale_entry, struct ethaddr *ethaddr)
 {
 	int i;
 
-	for (i = 0; i < 6; i++)
-		addr[i] = cpsw_ale_get_field(ale_entry, 40 - 8*i, 8);
+	for (i = 0; i < ETH_ALEN; i++)
+		ethaddr->addr[i] = cpsw_ale_get_field(ale_entry, 40 - 8*i, 8);
 }
 
-static void cpsw_ale_set_addr(u32 *ale_entry, u8 *addr)
+static void cpsw_ale_set_addr(u32 *ale_entry, const struct ethaddr *ethaddr)
 {
 	int i;
 
-	for (i = 0; i < 6; i++)
-		cpsw_ale_set_field(ale_entry, 40 - 8*i, 8, addr[i]);
+	for (i = 0; i < ETH_ALEN; i++)
+		cpsw_ale_set_field(ale_entry, 40 - 8*i, 8, ethaddr->addr[i]);
 }
 
 static int cpsw_ale_read(struct cpsw_priv *priv, int idx, u32 *ale_entry)
@@ -304,13 +306,14 @@ static int cpsw_ale_match_vlan(struct cpsw_priv *priv, u16 vid)
 	return -ENOENT;
 }
 
-static int cpsw_ale_match_addr(struct cpsw_priv *priv, u8* addr)
+static int cpsw_ale_match_addr(struct cpsw_priv *priv,
+			       const struct ethaddr *ethaddr)
 {
 	u32 ale_entry[ALE_ENTRY_WORDS];
 	int type, idx;
 
 	for (idx = 0; idx < priv->ale_entries; idx++) {
-		u8 entry_addr[6];
+		struct ethaddr entry_ethaddr;
 
 		cpsw_ale_read(priv, idx, ale_entry);
 		type = cpsw_ale_get_entry_type(ale_entry);
@@ -318,9 +321,9 @@ static int cpsw_ale_match_addr(struct cpsw_priv *priv, u8* addr)
 		if (type != ALE_TYPE_ADDR && type != ALE_TYPE_VLAN_ADDR)
 			continue;
 
-		cpsw_ale_get_addr(ale_entry, entry_addr);
+		cpsw_ale_get_addr(ale_entry, &entry_ethaddr);
 
-		if (memcmp(entry_addr, addr, 6) == 0)
+		if (ether_addr_equal(&entry_ethaddr, ethaddr))
 			return idx;
 	}
 
@@ -396,7 +399,8 @@ static int cpsw_ale_add_vlan(struct cpsw_priv *priv, u16 vid, int port_mask,
 	return 0;
 }
 
-static int cpsw_ale_add_ucast(struct cpsw_priv *priv, u8 *addr,
+static int cpsw_ale_add_ucast(struct cpsw_priv *priv,
+			      const struct ethaddr *ethaddr,
 			      int port, int flags, u16 vid)
 {
 	u32 ale_entry[ALE_ENTRY_WORDS] = {0, 0, 0};
@@ -409,13 +413,13 @@ static int cpsw_ale_add_ucast(struct cpsw_priv *priv, u8 *addr,
 		cpsw_ale_set_entry_type(ale_entry, ALE_TYPE_ADDR);
 	}
 
-	cpsw_ale_set_addr(ale_entry, addr);
+	cpsw_ale_set_addr(ale_entry, ethaddr);
 	cpsw_ale_set_ucast_type(ale_entry, ALE_UCAST_PERSISTANT);
 	cpsw_ale_set_secure(ale_entry, (flags & ALE_SECURE) ? 1 : 0);
 	cpsw_ale_set_blocked(ale_entry, (flags & ALE_BLOCKED) ? 1 : 0);
 	cpsw_ale_set_port_num(ale_entry, port);
 
-	idx = cpsw_ale_match_addr(priv, addr);
+	idx = cpsw_ale_match_addr(priv, ethaddr);
 	if (idx < 0)
 		idx = cpsw_ale_match_free(priv);
 	if (idx < 0)
@@ -427,13 +431,14 @@ static int cpsw_ale_add_ucast(struct cpsw_priv *priv, u8 *addr,
 	return 0;
 }
 
-static int cpsw_ale_add_mcast(struct cpsw_priv *priv, u8 *addr, int port_mask,
+static int cpsw_ale_add_mcast(struct cpsw_priv *priv,
+			      const struct ethaddr *ethaddr, int port_mask,
 			      int flags, u16 vid, int mcast_state)
 {
 	u32 ale_entry[ALE_ENTRY_WORDS] = {0, 0, 0};
 	int idx, mask;
 
-	idx = cpsw_ale_match_addr(priv, addr);
+	idx = cpsw_ale_match_addr(priv, ethaddr);
 	if (idx >= 0)
 		cpsw_ale_read(priv, idx, ale_entry);
 
@@ -443,7 +448,7 @@ static int cpsw_ale_add_mcast(struct cpsw_priv *priv, u8 *addr, int port_mask,
 	} else {
 		cpsw_ale_set_entry_type(ale_entry, ALE_TYPE_ADDR);
 	}
-	cpsw_ale_set_addr(ale_entry, addr);
+	cpsw_ale_set_addr(ale_entry, ethaddr);
 	cpsw_ale_set_mcast_state(ale_entry, mcast_state);
 
 	mask = cpsw_ale_get_port_mask(ale_entry);
@@ -499,11 +504,11 @@ static inline void soft_reset(struct cpsw_priv *priv, void *reg)
 		dev_err(priv->dev, "reset timeout\n");
 }
 
-#define mac_hi(mac)	(((mac)[0] << 0) | ((mac)[1] << 8) |	\
-			 ((mac)[2] << 16) | ((mac)[3] << 24))
-#define mac_lo(mac)	(((mac)[4] << 0) | ((mac)[5] << 8))
+#define mac_hi(ethaddr)	(((ethaddr)->addr[0] << 0) | ((ethaddr)->addr[1] << 8) | \
+			 ((ethaddr)->addr[2] << 16) | ((ethaddr)->addr[3] << 24))
+#define mac_lo(ethaddr)	(((ethaddr)->addr[4] << 0) | ((ethaddr)->addr[5] << 8))
 
-static int cpsw_get_hwaddr(struct eth_device *edev, unsigned char *mac)
+static int cpsw_get_hwaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct cpsw_slave *slave = edev->priv;
 
@@ -512,17 +517,17 @@ static int cpsw_get_hwaddr(struct eth_device *edev, unsigned char *mac)
 	return -1;
 }
 
-static int cpsw_set_hwaddr(struct eth_device *edev, const unsigned char *mac)
+static int cpsw_set_hwaddr(struct eth_device *edev, const struct ethaddr *ethaddr)
 {
 	struct cpsw_slave *slave = edev->priv;
 	struct cpsw_priv *priv = slave->cpsw;
 
 	dev_dbg(&slave->dev, "* %s\n", __func__);
 
-	memcpy(&priv->mac_addr, mac, sizeof(priv->mac_addr));
+	priv->ethaddr = *ethaddr;
 
-	writel(mac_hi(mac), &slave->regs->sa_hi);
-	writel(mac_lo(mac), &slave->regs->sa_lo);
+	writel(mac_hi(ethaddr), &slave->regs->sa_hi);
+	writel(mac_lo(ethaddr), &slave->regs->sa_lo);
 
 	return 0;
 }
@@ -600,9 +605,9 @@ static void cpsw_slave_init(struct cpsw_slave *slave, struct cpsw_priv *priv)
 	cpsw_ale_add_vlan(priv, slave->port_vlan, port_mask,
 			  port_mask, port_mask, 0);
 	/* add broadcast address */
-	cpsw_ale_add_mcast(priv, ethbdaddr, BIT(priv->host_port), ALE_VLAN,
+	cpsw_ale_add_mcast(priv, &bcast_ethaddr, BIT(priv->host_port), ALE_VLAN,
 			   slave->port_vlan, 0);
-	cpsw_ale_add_ucast(priv, priv->mac_addr, priv->host_port,
+	cpsw_ale_add_ucast(priv, &priv->ethaddr, priv->host_port,
 			   ALE_SECURE | ALE_VLAN,
 			   slave->port_vlan);
 }

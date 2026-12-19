@@ -140,7 +140,7 @@ static int ether_init(void)
 	res[1].flags = IORESOURCE_MEM;
 
 	/* MAC address located in atheros config on flash. */
-	eth->mac = ar231x_board.config->enet0_mac;
+	eth->ethaddr = (struct ethaddr *)ar231x_board.config->enet0_mac;
 
 	eth->reset_mac = AR2312_RESET_ENET0 | AR2312_RESET_ENET1;
 	eth->reset_phy = AR2312_RESET_EPHY0 | AR2312_RESET_EPHY1;

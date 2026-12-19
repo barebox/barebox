@@ -44,7 +44,7 @@ static void pcm030_read_factory_data(const struct pcm030_eeprom *buf)
 	unsigned u, l;
 	char *board, *serial;
 	char *full_mac = "xx:xx:xx:xx:xx:xx";
-	u8 enetaddr[6];
+	struct ethaddr ethaddr;
 
 	u = 0;
 
@@ -80,8 +80,8 @@ static void pcm030_read_factory_data(const struct pcm030_eeprom *buf)
 		full_mac[13] = buf->product[u + 9];
 		full_mac[15] = buf->product[u + 10];
 		full_mac[16] = buf->product[u + 11];
-		string_to_ethaddr(full_mac, enetaddr);
-		eth_register_ethaddr(0, enetaddr);
+		string_to_ethaddr(full_mac, &ethaddr);
+		eth_register_ethaddr(0, &ethaddr);
 		return;
 	}
 

@@ -199,7 +199,7 @@ int of_tlv_fixup(struct device_node *root, void *ctx)
 	list_for_each_entry(addr, &ethaddr_list, list) {
 		char propname[sizeof("address-4294967295")];
 		const char *enetaddr_tlv_str;
-		u8 enetaddr_tlv[ETH_ALEN];
+		struct ethaddr tlv_ethaddr;
 		struct property *pp;
 
 		if (!eth_of_get_fixup_node(root, NULL, addr->ethid))
@@ -211,10 +211,10 @@ int of_tlv_fixup(struct device_node *root, void *ctx)
 			continue;
 
 		enetaddr_tlv_str = of_property_get_value(pp);
-		if (string_to_ethaddr(enetaddr_tlv_str, enetaddr_tlv))
+		if (string_to_ethaddr(enetaddr_tlv_str, &tlv_ethaddr))
 			continue;
 
-		if (memcmp(enetaddr_tlv, addr->ethaddr, ETH_ALEN))
+		if (!ether_addr_equal(&tlv_ethaddr, &addr->ethaddr))
 			continue;
 
 		of_delete_property(pp);

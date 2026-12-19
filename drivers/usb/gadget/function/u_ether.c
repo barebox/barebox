@@ -64,8 +64,8 @@ struct eth_dev {
 						struct sk_buff_head *list);
 
 	bool			zlp;
-	u8			host_mac[ETH_ALEN];
-	u8			dev_mac[ETH_ALEN];
+	struct ethaddr		host_ethaddr;
+	struct ethaddr		dev_ethaddr;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -348,15 +348,15 @@ static int gether_start_xmit(struct eth_device *net, void *packet, int length)
 
 	/* apply outgoing CDC or RNDIS filters */
 	if (!is_promisc(cdc_filter)) {
-		u8		*dest = packet;
+		struct ethaddr	*dest_ethaddr = packet;
 
-		if (is_multicast_ether_addr(dest)) {
+		if (is_multicast_ether_addr(dest_ethaddr)) {
 			u16	type;
 
 			/* ignores USB_CDC_PACKET_TYPE_MULTICAST and host
 			 * SET_ETHERNET_MULTICAST_FILTERS requests
 			 */
-			if (is_broadcast_ether_addr(dest))
+			if (is_broadcast_ether_addr(dest_ethaddr))
 				type = USB_CDC_PACKET_TYPE_BROADCAST;
 			else
 				type = USB_CDC_PACKET_TYPE_ALL_MULTICAST;
@@ -514,34 +514,35 @@ static void gether_stop(struct eth_device *net)
 
 /*-------------------------------------------------------------------------*/
 
-static int get_ether_addr_str(u8 dev_addr[ETH_ALEN], char *str, int len)
+static int get_ether_addr_str(const struct ethaddr *ethaddr, char *str, int len)
 {
 	if (len < 18)
 		return -EINVAL;
 
-	snprintf(str, len, "%pM", dev_addr);
+	snprintf(str, len, "%pM", ethaddr->addr);
 	return 18;
 }
 
-static int gether_set_ethaddr(struct eth_device *net, const unsigned char *mac)
+static int gether_set_ethaddr(struct eth_device *net,
+			      const struct ethaddr *ethaddr)
 {
 	struct eth_dev *dev = net->priv;
 
-	memcpy(dev->dev_mac, mac, ETH_ALEN);
+	dev->dev_ethaddr = *ethaddr;
 	return 0;
 }
 
-static int gether_get_ethaddr(struct eth_device *edev, unsigned char *adr)
+static int gether_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct eth_dev *dev = edev->priv;
 
-	if (is_valid_ether_addr(dev->dev_mac)) {
-		memcpy(adr, dev->dev_mac, ETH_ALEN);
+	if (is_valid_ether_addr(&dev->dev_ethaddr)) {
+		*ethaddr = dev->dev_ethaddr;
 		return 0;
 	}
 
 	/* Prefer an address that stays the same across boots */
-	return generate_ether_addr(edev, adr);
+	return generate_ether_addr(edev, ethaddr);
 }
 
 struct eth_device *gether_setup_default(void)
@@ -560,7 +561,7 @@ struct eth_device *gether_setup_default(void)
 	dev->qmult = QMULT_DEFAULT;
 
 	/* The device address is left to the net core */
-	random_ether_addr(dev->host_mac);
+	random_ether_addr(&dev->host_ethaddr);
 
 	/* Like Linux, call the interface usb0 instead of ethX */
 	dev_set_name(&dev->net.dev, "usb");
@@ -599,7 +600,7 @@ int gether_register_netdev(struct eth_device *net)
 		net->linuxdevname = xstrdup("usb0");
 	}
 
-	INFO(dev, "HOST MAC %pM\n", dev->host_mac);
+	INFO(dev, "HOST MAC %pM\n", dev->host_ethaddr.addr);
 
 	return status;
 }
@@ -621,7 +622,7 @@ int gether_get_host_addr(struct eth_device *net, char *host_addr, int len)
 	int ret;
 
 	dev = net->priv;
-	ret = get_ether_addr_str(dev->host_mac, host_addr, len);
+	ret = get_ether_addr_str(&dev->host_ethaddr, host_addr, len);
 	if (ret + 1 < len) {
 		host_addr[ret++] = '\n';
 		host_addr[ret] = '\0';
@@ -639,18 +640,19 @@ int gether_get_host_addr_cdc(struct eth_device *net, char *host_addr, int len)
 		return -EINVAL;
 
 	dev = net->priv;
-	snprintf(host_addr, len, "%pm", dev->host_mac);
+	snprintf(host_addr, len, "%pm", dev->host_ethaddr.addr);
 
 	return strlen(host_addr);
 }
 EXPORT_SYMBOL_GPL(gether_get_host_addr_cdc);
 
-void gether_get_host_addr_u8(struct eth_device *net, u8 host_mac[ETH_ALEN])
+void gether_get_host_addr_u8(struct eth_device *net,
+			     struct ethaddr *host_ethaddr)
 {
 	struct eth_dev *dev;
 
 	dev = net->priv;
-	memcpy(host_mac, dev->host_mac, ETH_ALEN);
+	*host_ethaddr = dev->host_ethaddr;
 }
 EXPORT_SYMBOL_GPL(gether_get_host_addr_u8);
 

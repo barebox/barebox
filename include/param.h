@@ -14,6 +14,7 @@
 
 struct device;
 struct file_list;
+struct ethaddr;
 typedef uint32_t          IPaddr_t;
 
 enum param_type {
@@ -103,7 +104,7 @@ struct param_d *bobject_add_param_ip(bobject_t bobj, const char *name,
 struct param_d *bobject_add_param_mac(bobject_t bobj, const char *name,
 				  int (*set)(struct param_d *p, void *priv),
 				  int (*get)(struct param_d *p, void *priv),
-				  u8 *mac, void *priv);
+				  struct ethaddr *ethaddr, void *priv);
 
 struct param_d *bobject_add_param_file_list(bobject_t bobj, const char *name,
 					int (*set)(struct param_d *p, void *priv),
@@ -232,7 +233,7 @@ static inline struct param_d *bobject_add_param_mac(bobject_t bobj,
 						const char *name,
 						int (*set)(struct param_d *p, void *priv),
 						int (*get)(struct param_d *p, void *priv),
-						u8 *mac, void *priv)
+						struct ethaddr *ethaddr, void *priv)
 {
 	return NULL;
 }

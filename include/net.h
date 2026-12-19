@@ -29,6 +29,18 @@
 /* The number of receive packet buffers */
 #define PKTBUFSRX	4
 
+#define ETH_ALEN	6	/* Octets in an Ethernet address */
+#define ETH_HLEN	14	/* Total octets in header.*/
+#define ETH_FCS_LEN	4	/* Octets in the FCS */
+
+/**
+ * struct ethaddr - Ethernet MAC address
+ * @addr: the six address octets in network byte order
+ */
+struct ethaddr {
+	u8 addr[ETH_ALEN];
+};
+
 struct device;
 
 struct eth_device {
@@ -40,8 +52,8 @@ struct eth_device {
 	int  (*send) (struct eth_device*, void *packet, int length);
 	void (*recv) (struct eth_device*);
 	void (*halt) (struct eth_device*);
-	int  (*get_ethaddr) (struct eth_device*, u8 adr[6]);
-	int  (*set_ethaddr) (struct eth_device*, const unsigned char *adr);
+	int  (*get_ethaddr) (struct eth_device*, struct ethaddr *ethaddr);
+	int  (*set_ethaddr) (struct eth_device*, const struct ethaddr *ethaddr);
 	int  (*rx_preprocessor) (struct eth_device*, unsigned char **packet,
 				 int *length);
 	void (*rx_monitor) (struct eth_device*, void *packet, int length);
@@ -62,7 +74,7 @@ struct eth_device {
 
 	IPaddr_t ipaddr;
 	IPaddr_t netmask;
-	char ethaddr[6];
+	struct ethaddr ethaddr;
 	char *bootarg;
 	char *linuxdevname;
 
@@ -102,7 +114,7 @@ static inline int eth_send_raw(struct eth_device *edev, void *packet,
 
 int eth_register(struct eth_device* dev);    /* Register network device		*/
 void eth_unregister(struct eth_device* dev); /* Unregister network device	*/
-int eth_set_ethaddr(struct eth_device *edev, const char *ethaddr);
+int eth_set_ethaddr(struct eth_device *edev, const struct ethaddr *ethaddr);
 int eth_carrier_poll_once(struct eth_device *edev);
 int eth_open(struct eth_device *edev);
 void eth_close(struct eth_device *edev);
@@ -117,16 +129,16 @@ int eth_set_promisc(struct eth_device *edev, bool enable);
  * place.
  */
 #if !defined(CONFIG_NET)
-static inline void eth_register_ethaddr(int ethid, const char *ethaddr)
+static inline void eth_register_ethaddr(int ethid, const struct ethaddr *ethaddr)
 {
 }
 static inline void of_eth_register_ethaddr(struct device_node *node,
-		const char *ethaddr)
+		const struct ethaddr *ethaddr)
 {
 }
 #else
-void eth_register_ethaddr(int ethid, const char *ethaddr);
-void of_eth_register_ethaddr(struct device_node *node, const char *ethaddr);
+void eth_register_ethaddr(int ethid, const struct ethaddr *ethaddr);
+void of_eth_register_ethaddr(struct device_node *node, const struct ethaddr *ethaddr);
 #endif
 
 #ifdef CONFIG_OFTREE
@@ -144,8 +156,8 @@ static inline struct device_node *eth_of_get_fixup_node(struct device_node *root
  *	Ethernet header
  */
 struct ethernet {
-	uint8_t		et_dest[6];	/* Destination node		*/
-	uint8_t		et_src[6];	/* Source node			*/
+	struct ethaddr	et_dest;	/* Destination node		*/
+	struct ethaddr	et_src;		/* Source node			*/
 	uint16_t	et_protlen;	/* Protocol or length		*/
 } __attribute__ ((packed));
 
@@ -358,7 +370,7 @@ int string_to_ip(const char *s, IPaddr_t *ip);
 IPaddr_t getenv_ip(const char *name);
 int setenv_ip(const char *name, IPaddr_t ip);
 
-int string_to_ethaddr(const char *str, u8 enetaddr[6]);
+int string_to_ethaddr(const char *str, struct ethaddr *ethaddr);
 
 #ifdef CONFIG_NET_RESOLV
 int resolv(const char *host, IPaddr_t *ip);
@@ -370,100 +382,131 @@ static inline int resolv(const char *host, IPaddr_t *ip)
 #endif
 
 /**
- * is_zero_ether_addr - Determine if give Ethernet address is all zeros.
- * @addr: Pointer to a six-byte array containing the Ethernet address
+ * is_zero_ether_addr - Determine if given Ethernet address is all zeros.
+ * @ethaddr: the Ethernet address
  *
  * Return true if the address is all zeroes.
  */
-static inline int is_zero_ether_addr(const u8 *addr)
+static inline bool is_zero_ether_addr(const struct ethaddr *ethaddr)
 {
+	const u8 *addr = ethaddr->addr;
+
 	return !(addr[0] | addr[1] | addr[2] | addr[3] | addr[4] | addr[5]);
 }
 
 /**
  * is_multicast_ether_addr - Determine if the Ethernet address is a multicast.
- * @addr: Pointer to a six-byte array containing the Ethernet address
+ * @ethaddr: the Ethernet address
  *
  * Return true if the address is a multicast address.
  * By definition the broadcast address is also a multicast address.
  */
-static inline int is_multicast_ether_addr(const u8 *addr)
+static inline bool is_multicast_ether_addr(const struct ethaddr *ethaddr)
 {
-	return (0x01 & addr[0]);
+	return 0x01 & ethaddr->addr[0];
 }
 
 /**
  * is_local_ether_addr - Determine if the Ethernet address is locally-assigned one (IEEE 802).
- * @addr: Pointer to a six-byte array containing the Ethernet address
+ * @ethaddr: the Ethernet address
  *
  * Return true if the address is a local address.
  */
-static inline int is_local_ether_addr(const u8 *addr)
+static inline bool is_local_ether_addr(const struct ethaddr *ethaddr)
 {
-	return (0x02 & addr[0]);
+	return 0x02 & ethaddr->addr[0];
 }
 
 /**
  * is_broadcast_ether_addr - Determine if the Ethernet address is broadcast
- * @addr: Pointer to a six-byte array containing the Ethernet address
+ * @ethaddr: the Ethernet address
  *
  * Return true if the address is the broadcast address.
  */
-static inline int is_broadcast_ether_addr(const u8 *addr)
+static inline bool is_broadcast_ether_addr(const struct ethaddr *ethaddr)
 {
+	const u8 *addr = ethaddr->addr;
+
 	return (addr[0] & addr[1] & addr[2] & addr[3] & addr[4] & addr[5]) == 0xff;
-}
-
-#define ETH_ALEN	6	/* Octets in an Ethernet address */
-#define ETH_HLEN	14	/* Total octets in header.*/
-#define ETH_FCS_LEN	4	/* Octets in the FCS */
-
-int generate_ether_addr(struct eth_device *edev, u8 *addr);
-
-/**
- * random_ether_addr - Generate software assigned random Ethernet address
- * @addr: Pointer to a six-byte array containing the Ethernet address
- *
- * Generate a random Ethernet address (MAC) that is not multicast
- * and has the local assigned bit set.
- */
-static inline void random_ether_addr(u8 *addr)
-{
-	clocksource_srand();
-	get_noncrypto_bytes(addr, ETH_ALEN);
-	addr[0] &= 0xfe;	/* clear multicast bit */
-	addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
 }
 
 /**
  * is_valid_ether_addr - Determine if the given Ethernet address is valid
- * @addr: Pointer to a six-byte array containing the Ethernet address
+ * @ethaddr: the Ethernet address
  *
  * Check that the Ethernet address (MAC) is not 00:00:00:00:00:00, is not
  * a multicast address, and is not FF:FF:FF:FF:FF:FF.
  *
  * Return true if the address is valid.
  */
-static inline int is_valid_ether_addr(const u8 *addr)
+static inline bool is_valid_ether_addr(const struct ethaddr *ethaddr)
 {
 	/* FF:FF:FF:FF:FF:FF is a multicast address so we don't need to
 	 * explicitly check for it here. */
-	return !is_multicast_ether_addr(addr) && !is_zero_ether_addr(addr);
+	return !is_multicast_ether_addr(ethaddr) && !is_zero_ether_addr(ethaddr);
+}
+
+/**
+ * eth_broadcast_addr - Assign the broadcast Ethernet address
+ * @ethaddr: the Ethernet address to set to ff:ff:ff:ff:ff:ff
+ */
+static inline void eth_broadcast_addr(struct ethaddr *ethaddr)
+{
+	memset(ethaddr->addr, 0xff, ETH_ALEN);
+}
+
+/**
+ * eth_zero_addr - Assign the zero Ethernet address
+ * @ethaddr: the Ethernet address to set to 00:00:00:00:00:00
+ */
+static inline void eth_zero_addr(struct ethaddr *ethaddr)
+{
+	memset(ethaddr->addr, 0, ETH_ALEN);
+}
+
+/**
+ * ether_addr_equal - Compare two Ethernet addresses
+ * @a: first Ethernet address
+ * @b: second Ethernet address
+ *
+ * Return true if the two addresses are equal.
+ */
+static inline bool ether_addr_equal(const struct ethaddr *a,
+				    const struct ethaddr *b)
+{
+	return !memcmp(a->addr, b->addr, ETH_ALEN);
+}
+
+int generate_ether_addr(struct eth_device *edev, struct ethaddr *ethaddr);
+
+/**
+ * random_ether_addr - Generate software assigned random Ethernet address
+ * @ethaddr: the Ethernet address to fill
+ *
+ * Generate a random Ethernet address (MAC) that is not multicast
+ * and has the local assigned bit set.
+ */
+static inline void random_ether_addr(struct ethaddr *ethaddr)
+{
+	clocksource_srand();
+	get_noncrypto_bytes(ethaddr->addr, ETH_ALEN);
+	ethaddr->addr[0] &= 0xfe;	/* clear multicast bit */
+	ethaddr->addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
 }
 
 /**
  * ether_addr_to_u64 - Convert an Ethernet address into a u64 value.
- * @addr: Pointer to a six-byte array containing the Ethernet address
+ * @ethaddr: the Ethernet address
  *
  * Return a u64 value of the address
  */
-static inline u64 ether_addr_to_u64(const u8 *addr)
+static inline u64 ether_addr_to_u64(const struct ethaddr *ethaddr)
 {
 	u64 u = 0;
 	int i;
 
 	for (i = 0; i < ETH_ALEN; i++)
-		u = u << 8 | addr[i];
+		u = u << 8 | ethaddr->addr[i];
 
 	return u;
 }
@@ -471,14 +514,14 @@ static inline u64 ether_addr_to_u64(const u8 *addr)
 /**
  * u64_to_ether_addr - Convert a u64 to an Ethernet address.
  * @u: u64 to convert to an Ethernet MAC address
- * @addr: Pointer to a six-byte array to contain the Ethernet address
+ * @ethaddr: the Ethernet address to fill
  */
-static inline void u64_to_ether_addr(u64 u, u8 *addr)
+static inline void u64_to_ether_addr(u64 u, struct ethaddr *ethaddr)
 {
 	int i;
 
 	for (i = ETH_ALEN - 1; i >= 0; i--) {
-		addr[i] = u & 0xff;
+		ethaddr->addr[i] = u & 0xff;
 		u = u >> 8;
 	}
 }
@@ -486,40 +529,40 @@ static inline void u64_to_ether_addr(u64 u, u8 *addr)
 /**
  * eth_addr_dec - Decrement the given MAC address
  *
- * @addr: Pointer to a six-byte array containing Ethernet address to decrement
+ * @ethaddr: the Ethernet address to decrement
  */
-static inline void eth_addr_dec(u8 *addr)
+static inline void eth_addr_dec(struct ethaddr *ethaddr)
 {
-	u64 u = ether_addr_to_u64(addr);
+	u64 u = ether_addr_to_u64(ethaddr);
 
 	u--;
-	u64_to_ether_addr(u, addr);
+	u64_to_ether_addr(u, ethaddr);
 }
 
 /**
  * eth_addr_inc() - Increment the given MAC address.
- * @addr: Pointer to a six-byte array containing Ethernet address to increment.
+ * @ethaddr: the Ethernet address to increment.
  */
-static inline void eth_addr_inc(u8 *addr)
+static inline void eth_addr_inc(struct ethaddr *ethaddr)
 {
-	u64 u = ether_addr_to_u64(addr);
+	u64 u = ether_addr_to_u64(ethaddr);
 
 	u++;
-	u64_to_ether_addr(u, addr);
+	u64_to_ether_addr(u, ethaddr);
 }
 
 /**
  * eth_addr_add() - Add (or subtract) an offset to/from the given MAC address.
  *
  * @offset: Offset to add.
- * @addr: Pointer to a six-byte array containing Ethernet address to increment.
+ * @ethaddr: the Ethernet address to increment.
  */
-static inline void eth_addr_add(u8 *addr, long offset)
+static inline void eth_addr_add(struct ethaddr *ethaddr, long offset)
 {
-	u64 u = ether_addr_to_u64(addr);
+	u64 u = ether_addr_to_u64(ethaddr);
 
 	u += offset;
-	u64_to_ether_addr(u, addr);
+	u64_to_ether_addr(u, ethaddr);
 }
 
 typedef void rx_handler_f(void *ctx, char *packet, unsigned int len);
@@ -610,7 +653,7 @@ extern struct class eth_class;
 
 struct eth_ethaddr {
 	struct list_head list;
-	u8 ethaddr[ETH_ALEN];
+	struct ethaddr ethaddr;
 	int ethid;
 	struct device_node *node;
 };

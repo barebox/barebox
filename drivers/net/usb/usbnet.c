@@ -248,12 +248,13 @@ static int usbnet_open(struct eth_device *edev)
 }
 
 /* no MAC address of its own, the network core assigns one on first use */
-static int usbnet_get_ethaddr(struct eth_device *edev, unsigned char *adr)
+static int usbnet_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	return -ENODEV;
 }
 
-static int usbnet_set_ethaddr(struct eth_device *edev, const unsigned char *adr)
+static int usbnet_set_ethaddr(struct eth_device *edev,
+			      const struct ethaddr *ethaddr)
 {
 	return 0;
 }

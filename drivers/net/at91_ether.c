@@ -243,25 +243,25 @@ static void at91_ether_halt (struct eth_device *edev)
 	at91_emac_write(AT91_EMAC_CTL, ctl);
 }
 
-static int at91_ether_get_ethaddr(struct eth_device *eth, unsigned char *adr)
+static int at91_ether_get_ethaddr(struct eth_device *eth, struct ethaddr *ethaddr)
 {
 	/* We have no eeprom */
 	return -1;
 }
 
-static int at91_ether_set_ethaddr(struct eth_device *eth, const unsigned char *adr)
+static int at91_ether_set_ethaddr(struct eth_device *eth, const struct ethaddr *ethaddr)
 {
 	int i;
 
 	at91_emac_write(AT91_EMAC_SA2L,
-			(adr[3] << 24) | (adr[2] << 16) |
-			(adr[1] <<  8) | (adr[0]));
+			(ethaddr->addr[3] << 24) | (ethaddr->addr[2] << 16) |
+			(ethaddr->addr[1] <<  8) | (ethaddr->addr[0]));
 	at91_emac_write(AT91_EMAC_SA2H,
-			(adr[5] <<  8) | (adr[4]));
+			(ethaddr->addr[5] <<  8) | (ethaddr->addr[4]));
 
 	for (i = 0; i < 5; i++)
-		debug ("%02x:", adr[i]);
-	debug ("%02x\n", adr[5]);
+		debug ("%02x:", ethaddr->addr[i]);
+	debug ("%02x\n", ethaddr->addr[5]);
 
 	return 0;
 }

@@ -3,6 +3,7 @@
 
 #include <mach/bcm283x/mbox.h>
 #include <linux/printk.h>
+#include <net.h>
 #include "lowlevel.h"
 
 struct msg_get_arm_mem {
@@ -38,7 +39,7 @@ ssize_t rpi_get_arm_mem(void)
 	return msg->get_arm_mem.body.resp.mem_size;
 }
 
-int rpi_get_usbethaddr(u8 mac[6])
+int rpi_get_usbethaddr(struct ethaddr *ethaddr)
 {
 	BCM2835_MBOX_STACK_ALIGN(struct msg_get_mac_address, msg);
 	int ret;
@@ -52,7 +53,7 @@ int rpi_get_usbethaddr(u8 mac[6])
 		return ret;
 	}
 
-	memcpy(mac, msg->get_mac_address.body.resp.mac, 6);
+	memcpy(ethaddr->addr, msg->get_mac_address.body.resp.mac, ETH_ALEN);
 	return 0;
 }
 

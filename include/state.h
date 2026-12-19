@@ -5,6 +5,7 @@
 #include <of.h>
 
 struct state;
+struct ethaddr;
 
 #if IS_ENABLED(CONFIG_STATE)
 
@@ -20,7 +21,7 @@ int state_load(struct state *state);
 int state_save(struct state *state);
 void state_info(void);
 
-int state_read_mac(struct state *state, const char *name, u8 *buf);
+int state_read_mac(struct state *state, const char *name, struct ethaddr *ethaddr);
 
 #else /* #if IS_ENABLED(CONFIG_STATE) */
 
@@ -55,7 +56,7 @@ static inline int state_save(struct state *state)
 	return -ENOSYS;
 }
 
-static inline int state_read_mac(struct state *state, const char *name, u8 *buf)
+static inline int state_read_mac(struct state *state, const char *name, struct ethaddr *ethaddr)
 {
 	return -ENOSYS;
 }

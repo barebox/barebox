@@ -100,16 +100,16 @@ static void prt_rk356x_process_adc(struct device *dev,
 	pr_info("Board id: %d, revision %d\n", prt_priv.hw_id, prt_priv.hw_rev);
 }
 
-static int prt_rk356x_inc_mac(u8 *mac)
+static int prt_rk356x_inc_mac(struct ethaddr *ethaddr)
 {
-	mac[5]++;
-	if (mac[5])
+	ethaddr->addr[5]++;
+	if (ethaddr->addr[5])
 		return 0;
-	mac[4]++;
-	if (mac[4])
+	ethaddr->addr[4]++;
+	if (ethaddr->addr[4])
 		return 0;
-	mac[3]++;
-	if (mac[3])
+	ethaddr->addr[3]++;
+	if (ethaddr->addr[3])
 		return 0;
 	pr_err("MAC address overflow!!\n");
 	return -EINVAL;
@@ -120,6 +120,7 @@ static int prt_rk356x_inc_mac(u8 *mac)
 static void prt_rk356x_board_info(void)
 {
 	struct cdev *cdev;
+	struct ethaddr ethaddr;
 	ssize_t size;
 	u8 buf[11];
 	int i;
@@ -143,16 +144,17 @@ static void prt_rk356x_board_info(void)
 
 	/* Read MAC at offset 4 */
 	if (prt_priv.model->mac_cnt > 0) {
-		size = cdev_read(cdev, buf, 6, RK_GPT_RESERVED_SPACE + 4, 0);
-		if (size != 6) {
+		size = cdev_read(cdev, ethaddr.addr, ETH_ALEN,
+				 RK_GPT_RESERVED_SPACE + 4, 0);
+		if (size != ETH_ALEN) {
 			pr_warn("Unable to read MAC address from eMMC\n");
 			return;
 		}
-		if (is_valid_ether_addr(buf)) {
-			eth_register_ethaddr(0, buf);
+		if (is_valid_ether_addr(&ethaddr)) {
+			eth_register_ethaddr(0, &ethaddr);
 			for (i = 1; i < prt_priv.model->mac_cnt; i++) {
-				prt_rk356x_inc_mac(buf);
-				eth_register_ethaddr(i, buf);
+				prt_rk356x_inc_mac(&ethaddr);
+				eth_register_ethaddr(i, &ethaddr);
 			}
 		} else {
 			pr_warn("Board has invalid MAC address\n");

@@ -344,17 +344,19 @@ static int register_persistent_environment(void)
 static void tx28_get_ethaddr(void)
 {
 	u32 buf[2];	/* to make use of cpu_to_be32 */
-	u32 ethaddr[2];
+	struct ethaddr ethaddr;
 	int ret;
 
 	ret = mxs_ocotp_read(buf, 8, 0);
 	if (ret != 8)
 		return;
 
-	ethaddr[0] = cpu_to_be32(buf[0]);
-	ethaddr[1] = cpu_to_be32(buf[1]);
+	buf[0] = cpu_to_be32(buf[0]);
+	buf[1] = cpu_to_be32(buf[1]);
 
-	eth_register_ethaddr(0, (char *)ethaddr);
+	memcpy(ethaddr.addr, buf, ETH_ALEN);
+
+	eth_register_ethaddr(0, &ethaddr);
 }
 
 void base_board_init(void)

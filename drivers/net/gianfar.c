@@ -240,22 +240,24 @@ static int gfar_open(struct eth_device *edev)
 	return 0;
 }
 
-static int gfar_get_ethaddr(struct eth_device *edev, unsigned char *mac)
+static int gfar_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	return -ENODEV;
 }
 
-static int gfar_set_ethaddr(struct eth_device *edev, const unsigned char *mac)
+static int gfar_set_ethaddr(struct eth_device *edev,
+			    const struct ethaddr *ethaddr)
 {
 	struct gfar_private *priv = edev->priv;
 	void __iomem *regs = priv->regs;
 	uint tempval;
 
-	tempval = (mac[5] << 24) | (mac[4] << 16) | (mac[3] << 8)  |  mac[2];
+	tempval = (ethaddr->addr[5] << 24) | (ethaddr->addr[4] << 16) |
+		  (ethaddr->addr[3] << 8) | ethaddr->addr[2];
 
 	out_be32(regs + GFAR_MACSTRADDR1_OFFSET, tempval);
 
-	tempval = (mac[1] << 24) | (mac[0] << 16);
+	tempval = (ethaddr->addr[1] << 24) | (ethaddr->addr[0] << 16);
 
 	out_be32(regs + GFAR_MACSTRADDR2_OFFSET, tempval);
 

@@ -260,7 +260,7 @@ static int bootp_request(void)
 	net_write_ip(&bp->bp_yiaddr, 0);
 	net_write_ip(&bp->bp_siaddr, 0);
 	net_write_ip(&bp->bp_giaddr, 0);
-	memcpy(bp->bp_chaddr, dhcp_con->et->et_src, 6);
+	memcpy(bp->bp_chaddr, dhcp_con->et->et_src.addr, ETH_ALEN);
 
 	bfile = getenv("bootfile");
 	if (bfile)
@@ -408,7 +408,7 @@ static void dhcp_send_request_packet(struct bootp *bp_offer)
 	 */
 	net_write_ip(&bp->bp_giaddr, 0);
 
-	memcpy(bp->bp_chaddr, dhcp_con->et->et_src, 6);
+	memcpy(bp->bp_chaddr, dhcp_con->et->et_src.addr, ETH_ALEN);
 
 	/*
 	 * ID is the id of the OFFER packet

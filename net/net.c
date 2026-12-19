@@ -152,12 +152,12 @@ int setenv_ip(const char *name, IPaddr_t ip)
 
 /**
  * struct pending_arp - Pending ARP state
- * @ip: input IPv4 address whose resolution is being requested 
- * @ether: output MAC addess buffer after receing a response
+ * @ip: input IPv4 address whose resolution is being requested
+ * @ethaddr: output MAC address after receiving a response
  */
 static struct pending_arp {
 	IPaddr_t ip;
-	unsigned char *ether;
+	struct ethaddr *ethaddr;
 } pending_arp;
 
 static void arp_handler(struct arprequest *arp)
@@ -173,7 +173,7 @@ static void arp_handler(struct arprequest *arp)
 	/* matched waiting packet's address */
 	if (tmp == pending_arp.ip) {
 		/* save address for later use */
-		memcpy(pending_arp.ether, &arp->ar_data[0], 6);
+		memcpy(pending_arp.ethaddr->addr, &arp->ar_data[0], ETH_ALEN);
 
 		/* no arp request pending now */
 		pending_arp.ip = 0;
@@ -201,7 +201,7 @@ struct eth_device *net_route(IPaddr_t dest)
 	return NULL;
 }
 
-static int arp_request(struct eth_device *edev, IPaddr_t dest, unsigned char *ether)
+static int arp_request(struct eth_device *edev, IPaddr_t dest, struct ethaddr *ethaddr)
 {
 	char *pkt;
 	struct arprequest *arp;
@@ -228,8 +228,8 @@ static int arp_request(struct eth_device *edev, IPaddr_t dest, unsigned char *et
 
 	pr_debug("send ARP broadcast for %pI4\n", &dest);
 
-	memset(et->et_dest, 0xff, 6);
-	memcpy(et->et_src, edev->ethaddr, 6);
+	eth_broadcast_addr(&et->et_dest);
+	et->et_src = edev->ethaddr;
 	et->et_protlen = htons(PROT_ARP);
 
 	arp = (struct arprequest *)(pkt + ETHER_HDR_SIZE);
@@ -240,9 +240,9 @@ static int arp_request(struct eth_device *edev, IPaddr_t dest, unsigned char *et
 	arp->ar_pln = 4;
 	arp->ar_op = htons(ARPOP_REQUEST);
 
-	memcpy(arp->ar_data, edev->ethaddr, 6);	/* source ET addr	*/
+	memcpy(arp->ar_data, edev->ethaddr.addr, ETH_ALEN);	/* source ET addr	*/
 	net_write_ip(arp->ar_data + 6, edev->ipaddr);	/* source IP addr	*/
-	memset(arp->ar_data + 10, 0, 6);	/* dest ET addr = 0     */
+	memset(arp->ar_data + 10, 0, ETH_ALEN);	/* dest ET addr = 0     */
 
 	if ((dest & edev->netmask) != (edev->ipaddr & edev->netmask)) {
 		if (!net_gateway)
@@ -255,7 +255,7 @@ static int arp_request(struct eth_device *edev, IPaddr_t dest, unsigned char *et
 
 	net_write_ip(arp->ar_data + 16, arp_wait_ip);
 
-	pending_arp.ether = ether;
+	pending_arp.ethaddr = ethaddr;
 	pending_arp.ip = arp_wait_ip;
 
 	ret = eth_send(edev, arp_packet, ETHER_HDR_SIZE + ARP_HDR_SIZE);
@@ -286,13 +286,11 @@ static int arp_request(struct eth_device *edev, IPaddr_t dest, unsigned char *et
 		net_poll();
 	}
 
-	pr_debug("Got ARP REPLY for %pI4: %02x:%02x:%02x:%02x:%02x:%02x\n",
-		 &dest, ether[0], ether[1], ether[2], ether[3], ether[4],
-		 ether[5]);
+	pr_debug("Got ARP REPLY for %pI4: %pM\n", &dest, ethaddr->addr);
 
 out:
 	pending_arp.ip = 0;
-	pending_arp.ether = NULL;
+	pending_arp.ethaddr = NULL;
 	return ret;
 }
 
@@ -426,7 +424,7 @@ static LIST_HEAD(connection_list);
 /**
  * generate_ether_addr - Generates stable software assigned Ethernet address
  * @edev: the network device to generate the address for
- * @ethaddr: Pointer to a six-byte array to contain the Ethernet address
+ * @ethaddr: the Ethernet address to fill
  *
  * Derives an Ethernet address (MAC) from the machine ID and the device name,
  * that's stable per board and network device, is not multicast and has the
@@ -434,7 +432,7 @@ static LIST_HEAD(connection_list);
  *
  * Return 0 if an address could be generated or a negative error code otherwise.
  */
-int generate_ether_addr(struct eth_device *edev, u8 *ethaddr)
+int generate_ether_addr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	const char *hostname, *name = dev_name(&edev->dev);
 	uuid_t id;
@@ -453,10 +451,10 @@ int generate_ether_addr(struct eth_device *edev, u8 *ethaddr)
 	if (ret)
 		return ret;
 
-	memcpy(ethaddr, &id.b, ETH_ALEN);
+	memcpy(ethaddr->addr, &id.b, ETH_ALEN);
 
-	ethaddr[0] &= 0xfe;	/* clear multicast bit */
-	ethaddr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
+	ethaddr->addr[0] &= 0xfe;	/* clear multicast bit */
+	ethaddr->addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
 
 	return 0;
 }
@@ -465,17 +463,17 @@ static void net_ensure_ethaddr(struct eth_device *edev)
 {
 	int ret;
 
-	if (is_valid_ether_addr(edev->ethaddr))
+	if (is_valid_ether_addr(&edev->ethaddr))
 		return;
 
-	ret = generate_ether_addr(edev, edev->ethaddr);
+	ret = generate_ether_addr(edev, &edev->ethaddr);
 	if (ret)
-		random_ether_addr(edev->ethaddr);
+		random_ether_addr(&edev->ethaddr);
 
 	dev_warn(&edev->dev, "No MAC address set. Using %s %pM\n",
 		 ret ? "random address" : "address computed from unique ID",
-		 edev->ethaddr);
-	eth_set_ethaddr(edev, edev->ethaddr);
+		 edev->ethaddr.addr);
+	eth_set_ethaddr(edev, &edev->ethaddr);
 }
 
 static struct net_connection *net_new(struct eth_device *edev, IPaddr_t dest,
@@ -515,15 +513,15 @@ static struct net_connection *net_new(struct eth_device *edev, IPaddr_t dest,
 	con->handler = handler;
 
 	if (dest == IP_BROADCAST) {
-		memset(con->et->et_dest, 0xff, 6);
+		eth_broadcast_addr(&con->et->et_dest);
 	} else {
-		ret = arp_request(edev, dest, con->et->et_dest);
+		ret = arp_request(edev, dest, &con->et->et_dest);
 		if (ret)
 			goto out;
 	}
 
 	con->et->et_protlen = htons(PROT_IP);
-	memcpy(con->et->et_src, edev->ethaddr, 6);
+	con->et->et_src = edev->ethaddr;
 
 	con->ip->hl_v = 0x45;
 	con->ip->tos = 0;
@@ -620,14 +618,14 @@ static int net_answer_arp(struct eth_device *edev, unsigned char *pkt, int len)
 
 	pr_debug("%s\n", __func__);
 
-	memcpy (et->et_dest, et->et_src, 6);
-	memcpy (et->et_src, edev->ethaddr, 6);
+	et->et_dest = et->et_src;
+	et->et_src = edev->ethaddr;
 
 	et->et_protlen = htons(PROT_ARP);
 	arp->ar_op = htons(ARPOP_REPLY);
-	memcpy(&arp->ar_data[10], &arp->ar_data[0], 6);
+	memcpy(&arp->ar_data[10], &arp->ar_data[0], ETH_ALEN);
 	net_copy_ip(&arp->ar_data[16], &arp->ar_data[6]);
-	memcpy(&arp->ar_data[0], edev->ethaddr, 6);
+	memcpy(&arp->ar_data[0], edev->ethaddr.addr, ETH_ALEN);
 	net_copy_ip(&arp->ar_data[6], &edev->ipaddr);
 
 	packet = net_alloc_packet();
@@ -766,8 +764,8 @@ static int ping_reply(struct eth_device *edev, unsigned char *pkt, int len)
 	unsigned char *packet;
 	int ret;
 
-	memcpy(et->et_dest, et->et_src, 6);
-	memcpy(et->et_src, edev->ethaddr, 6);
+	et->et_dest = et->et_src;
+	et->et_src = edev->ethaddr;
 	et->et_protlen = htons(PROT_IP);
 
 	icmp = net_eth_to_icmphdr(pkt);

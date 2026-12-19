@@ -63,7 +63,7 @@ static const char *eth_names[ETH_COUNT] = {"mac0", "mac1"};
 static int physom_devices_init(void)
 {
 	struct state *state;
-	uint8_t mac[6];
+	struct ethaddr ethaddr;
 	int state_ret;
 	int state_i;
 
@@ -116,9 +116,9 @@ static int physom_devices_init(void)
 
 	state = state_by_name("am335x_phytec_mac_state");
 	for (state_i = 0; state_i < 2; state_i++) {
-		state_ret = state_read_mac(state, eth_names[state_i], &mac[0]);
-		if (!state_ret && is_valid_ether_addr(&mac[0]))
-			eth_register_ethaddr(state_i, mac);
+		state_ret = state_read_mac(state, eth_names[state_i], &ethaddr);
+		if (!state_ret && is_valid_ether_addr(&ethaddr))
+			eth_register_ethaddr(state_i, &ethaddr);
 	}
 
 	if (IS_ENABLED(CONFIG_PHYTEC_SOM_AM335X_OF_AUTOENABLE)) {

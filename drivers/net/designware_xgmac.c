@@ -218,12 +218,12 @@ static void xgmac_adjust_link(struct eth_device *edev)
 	}
 }
 
-static int xgmac_write_hwaddr(struct eth_device *edev, const unsigned char *mac)
+static int xgmac_write_hwaddr(struct eth_device *edev, const struct ethaddr *ethaddr)
 {
 	struct xgmac_priv *xgmac = to_xgmac(edev);
 	u32 val;
 
-	memcpy(xgmac->macaddr, mac, ETH_ALEN);
+	xgmac->ethaddr = *ethaddr;
 
 	/*
 	 * This function may be called before start() or after stop(). At that
@@ -246,18 +246,18 @@ static int xgmac_write_hwaddr(struct eth_device *edev, const unsigned char *mac)
 		return 0;
 
 	/* Update the MAC address */
-	val = (xgmac->macaddr[5] << 8) |
-		(xgmac->macaddr[4]);
+	val = (xgmac->ethaddr.addr[5] << 8) |
+		(xgmac->ethaddr.addr[4]);
 	writel(val, &xgmac->mac_regs->address0_high);
-	val = (xgmac->macaddr[3] << 24) |
-		(xgmac->macaddr[2] << 16) |
-		(xgmac->macaddr[1] << 8) |
-		(xgmac->macaddr[0]);
+	val = (xgmac->ethaddr.addr[3] << 24) |
+		(xgmac->ethaddr.addr[2] << 16) |
+		(xgmac->ethaddr.addr[1] << 8) |
+		(xgmac->ethaddr.addr[0]);
 	writel(val, &xgmac->mac_regs->address0_low);
 	return 0;
 }
 
-static int xgmac_read_rom_hwaddr(struct eth_device *edev, unsigned char *mac)
+static int xgmac_read_rom_hwaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct xgmac_priv *xgmac = to_xgmac(edev);
 	int ret;
@@ -266,7 +266,7 @@ static int xgmac_read_rom_hwaddr(struct eth_device *edev, unsigned char *mac)
 	if (ret < 0)
 		return ret;
 
-	if (is_valid_ether_addr(xgmac->macaddr))
+	if (is_valid_ether_addr(&xgmac->ethaddr))
 		return 0;
 
 	return -EINVAL;

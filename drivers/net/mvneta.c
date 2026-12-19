@@ -497,12 +497,7 @@ static int mvneta_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 	u32 mac_l = readl(priv->reg + MVNETA_MAC_ADDR_LOW);
 	u32 mac_h = readl(priv->reg + MVNETA_MAC_ADDR_HIGH);
 
-	ethaddr->addr[0] = (mac_h >> 24) & 0xff;
-	ethaddr->addr[1] = (mac_h >> 16) & 0xff;
-	ethaddr->addr[2] = (mac_h >> 8) & 0xff;
-	ethaddr->addr[3] = mac_h & 0xff;
-	ethaddr->addr[4] = (mac_l >> 8) & 0xff;
-	ethaddr->addr[5] = mac_l & 0xff;
+	ethaddr_from_be_words(ethaddr, mac_h, mac_l);
 
 	return 0;
 }

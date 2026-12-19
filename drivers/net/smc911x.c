@@ -157,12 +157,7 @@ static int smc911x_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 	addrh = smc911x_get_mac_csr(edev, ADDRH);
 	addrl = smc911x_get_mac_csr(edev, ADDRL);
 
-	ethaddr->addr[0] = (addrl       ) & 0xff;
-	ethaddr->addr[1] = (addrl >>  8 ) & 0xff;
-	ethaddr->addr[2] = (addrl >> 16 ) & 0xff;
-	ethaddr->addr[3] = (addrl >> 24 ) & 0xff;
-	ethaddr->addr[4] = (addrh       ) & 0xff;
-	ethaddr->addr[5] = (addrh >>  8 ) & 0xff;
+	ethaddr_from_le_words(ethaddr, addrl, addrh);
 
 	/* we get 0xff when there is no eeprom connected */
 	if ((ethaddr->addr[0] & ethaddr->addr[1] & ethaddr->addr[2] &

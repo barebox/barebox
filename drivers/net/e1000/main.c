@@ -320,21 +320,17 @@ static int e1000_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct e1000_hw *hw = edev->priv;
 	uint16_t eeprom_data;
-	uint32_t reg_data = 0;
 	int i;
 
 	DEBUGFUNC();
 
 	if (hw->mac_type == e1000_igb) {
 		/* i210 preloads MAC address into RAL/RAH registers */
-		reg_data = e1000_read_reg_array(hw, E1000_RA, 0);
-		ethaddr->addr[0] = reg_data & 0xff;
-		ethaddr->addr[1] = (reg_data >> 8) & 0xff;
-		ethaddr->addr[2] = (reg_data >> 16) & 0xff;
-		ethaddr->addr[3] = (reg_data >> 24) & 0xff;
-		reg_data = e1000_read_reg_array(hw, E1000_RA, 1);
-		ethaddr->addr[4] = reg_data & 0xff;
-		ethaddr->addr[5] = (reg_data >> 8) & 0xff;
+		uint32_t ral, rah;
+
+		ral = e1000_read_reg_array(hw, E1000_RA, 0);
+		rah = e1000_read_reg_array(hw, E1000_RA, 1);
+		ethaddr_from_le_words(ethaddr, ral, rah);
 		return 0;
 	}
 

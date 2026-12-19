@@ -988,12 +988,7 @@ static int memac_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 	mac_addr0 = in_be32(&regs->mac_addr_0);
 	mac_addr1 = in_be32(&regs->mac_addr_1);
 
-	ethaddr->addr[0] = mac_addr0 & 0xff;
-	ethaddr->addr[1] = (mac_addr0 >> 8) & 0xff;
-	ethaddr->addr[2] = (mac_addr0 >> 16) & 0xff;
-	ethaddr->addr[3] = (mac_addr0 >> 24) & 0xff;
-	ethaddr->addr[4] = mac_addr1 & 0xff;
-	ethaddr->addr[5] = (mac_addr1 >> 8) & 0xff;
+	ethaddr_from_le_words(ethaddr, mac_addr0, mac_addr1);
 
 	return 0;
 }

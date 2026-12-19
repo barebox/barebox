@@ -250,12 +250,7 @@ static int animeo_ip_get_macb_ethaddr(struct ethaddr *ethaddr)
 
 	bottom = readl(base + MACB_SA1B);
 	top = readl(base + MACB_SA1T);
-	ethaddr->addr[0] = bottom & 0xff;
-	ethaddr->addr[1] = (bottom >> 8) & 0xff;
-	ethaddr->addr[2] = (bottom >> 16) & 0xff;
-	ethaddr->addr[3] = (bottom >> 24) & 0xff;
-	ethaddr->addr[4] = top & 0xff;
-	ethaddr->addr[5] = (top >> 8) & 0xff;
+	ethaddr_from_le_words(ethaddr, bottom, top);
 
 	/* valid and not private */
 	if (is_valid_ether_addr(ethaddr) && !(ethaddr->addr[0] & ETHADDR_LOCAL_BIT))

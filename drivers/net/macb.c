@@ -551,12 +551,7 @@ static int macb_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 		bottom = macb_or_gem_readl(macb, SA1B + i * 8);
 		top = macb_or_gem_readl(macb, SA1T + i * 8);
 
-		ethaddr->addr[0] = bottom & 0xff;
-		ethaddr->addr[1] = (bottom >> 8) & 0xff;
-		ethaddr->addr[2] = (bottom >> 16) & 0xff;
-		ethaddr->addr[3] = (bottom >> 24) & 0xff;
-		ethaddr->addr[4] = top & 0xff;
-		ethaddr->addr[5] = (top >> 8) & 0xff;
+		ethaddr_from_le_words(ethaddr, bottom, top);
 
 		if (is_valid_ether_addr(ethaddr))
 			return 0;

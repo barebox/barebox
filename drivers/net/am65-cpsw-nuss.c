@@ -547,12 +547,8 @@ static int am65_cpsw_am654_get_efuse_macid(struct am65_cpsw_port *port,
 	regmap_read(syscon, offset, &mac_lo);
 	regmap_read(syscon, offset + 4, &mac_hi);
 
-	ethaddr->addr[0] = (mac_hi >> 8) & 0xff;
-	ethaddr->addr[1] = mac_hi & 0xff;
-	ethaddr->addr[2] = (mac_lo >> 24) & 0xff;
-	ethaddr->addr[3] = (mac_lo >> 16) & 0xff;
-	ethaddr->addr[4] = (mac_lo >> 8) & 0xff;
-	ethaddr->addr[5] = mac_lo & 0xff;
+	/* mac_hi holds octets 0-1, mac_lo octets 2-5, big-endian */
+	u64_to_ether_addr(((u64)mac_hi << 32) | mac_lo, ethaddr);
 
 	return 0;
 }

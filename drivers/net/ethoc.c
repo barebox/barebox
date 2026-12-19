@@ -415,17 +415,13 @@ static void ethoc_halt(struct eth_device *edev)
 static int ethoc_get_ethaddr(struct eth_device *edev, struct ethaddr *ethaddr)
 {
 	struct ethoc *priv = edev->priv;
-	u32 reg;
+	u32 addr0, addr1;
 
-	reg = ethoc_read(priv, MAC_ADDR0);
-	ethaddr->addr[2] = (reg >> 24) & 0xff;
-	ethaddr->addr[3] = (reg >> 16) & 0xff;
-	ethaddr->addr[4] = (reg >>  8) & 0xff;
-	ethaddr->addr[5] = (reg >>  0) & 0xff;
+	addr0 = ethoc_read(priv, MAC_ADDR0);
+	addr1 = ethoc_read(priv, MAC_ADDR1);
 
-	reg = ethoc_read(priv, MAC_ADDR1);
-	ethaddr->addr[0] = (reg >>  8) & 0xff;
-	ethaddr->addr[1] = (reg >>  0) & 0xff;
+	/* MAC_ADDR1 holds octets 0-1, MAC_ADDR0 octets 2-5, big-endian */
+	u64_to_ether_addr(((u64)addr1 << 32) | addr0, ethaddr);
 
 	return 0;
 }

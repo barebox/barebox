@@ -140,14 +140,14 @@ static inline u8 in_8(const volatile u8 __iomem *addr)
 	u8 ret;
 
 	__asm__ __volatile__("sync; lbz%U1%X1 %0,%1; twi 0,%0,0; isync"
-			: "=r" (ret) : "m" (*addr));
+			: "=r" (ret) : "m" (*addr) : "memory");
 	return ret;
 }
 
 #define out_8 out_8
 static inline void out_8(volatile u8 __iomem *addr, u8 val)
 {
-	__asm__ __volatile__("sync;stb%U0%X0 %1,%0" : "=m" (*addr) : "r" (val));
+	__asm__ __volatile__("sync;stb%U0%X0 %1,%0" : "=m" (*addr) : "r" (val) : "memory");
 }
 
 #define in_le16 in_le16
@@ -156,7 +156,7 @@ static inline u16 in_le16(const volatile u16 __iomem *addr)
 	u16 ret;
 
 	__asm__ __volatile__("sync; lhbrx %0,0,%1; twi 0,%0,0; isync"
-			: "=r" (ret) : "r" (addr), "m" (*addr));
+			: "=r" (ret) : "r" (addr), "m" (*addr) : "memory");
 	return ret;
 }
 
@@ -166,7 +166,7 @@ static inline u16 in_be16(const volatile u16 __iomem *addr)
 	u16 ret;
 
 	__asm__ __volatile__("sync; lhz%U1%X1 %0,%1; twi 0,%0,0; isync"
-			: "=r" (ret) : "m" (*addr));
+			: "=r" (ret) : "m" (*addr) : "memory");
 	return ret;
 }
 
@@ -174,13 +174,13 @@ static inline u16 in_be16(const volatile u16 __iomem *addr)
 static inline void out_le16(volatile u16 __iomem *addr, u16 val)
 {
 	__asm__ __volatile__("sync; sthbrx %1,0,%2"
-			: "=m" (*addr) : "r" (val), "r" (addr));
+			: "=m" (*addr) : "r" (val), "r" (addr) : "memory");
 }
 
 #define out_be16 out_be16
 static inline void out_be16(volatile u16 __iomem *addr, u16 val)
 {
-	__asm__ __volatile__("sync;sth%U0%X0 %1,%0" : "=m" (*addr) : "r" (val));
+	__asm__ __volatile__("sync;sth%U0%X0 %1,%0" : "=m" (*addr) : "r" (val) : "memory");
 }
 
 #define in_le32 in_le32
@@ -189,7 +189,7 @@ static inline u32 in_le32(const volatile u32 __iomem *addr)
 	u32 ret;
 
 	__asm__ __volatile__("sync; lwbrx %0,0,%1; twi 0,%0,0; isync"
-			: "=r" (ret) : "r" (addr), "m" (*addr));
+			: "=r" (ret) : "r" (addr), "m" (*addr) : "memory");
 	return ret;
 }
 
@@ -199,7 +199,7 @@ static inline u32 in_be32(const volatile u32 __iomem *addr)
 	u32 ret;
 
 	__asm__ __volatile__("sync; lwz%U1%X1 %0,%1; twi 0,%0,0; isync"
-			: "=r" (ret) : "m" (*addr));
+			: "=r" (ret) : "m" (*addr) : "memory");
 	return ret;
 }
 
@@ -207,13 +207,13 @@ static inline u32 in_be32(const volatile u32 __iomem *addr)
 static inline void out_le32(volatile u32 __iomem *addr, u32 val)
 {
 	__asm__ __volatile__("sync; stwbrx %1,0,%2"
-			: "=m" (*addr) : "r" (val), "r" (addr));
+			: "=m" (*addr) : "r" (val), "r" (addr) : "memory");
 }
 
 #define out_be32 out_be32
 static inline void out_be32(volatile u32 __iomem *addr, u32 val)
 {
-	__asm__ __volatile__("sync;stw%U0%X0 %1,%0" : "=m" (*addr) : "r" (val));
+	__asm__ __volatile__("sync;stw%U0%X0 %1,%0" : "=m" (*addr) : "r" (val) : "memory");
 }
 
 /*

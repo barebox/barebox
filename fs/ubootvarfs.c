@@ -64,13 +64,15 @@ struct ubootvarfs_var {
  * struct ubootvarfs_data - U-Boot environment data
  *
  * @var_list:	Linked list of all of the parsed variables
- * @fd:		File descriptor of underlying ubootvar device
+ * @cdev:	Underlying ubootvar device
+ * @readonly:	Environment holds records we can't show as a file
  * @end:	End of U-boot environment
  * @limit:	U-boot environment limit (can't grow to go past the limit)
  */
 struct ubootvarfs_data {
 	struct list_head var_list;
-	int fd;
+	struct cdev *cdev;
+	bool readonly;
 	char *end;
 	const char *limit;
 };
@@ -156,7 +158,9 @@ static struct dentry *ubootvarfs_lookup(struct inode *dir,
 	if (!var)
 		return NULL;
 
-	inode = ubootvarfs_get_inode(dir->i_sb, dir, S_IFREG | 0777, var);
+	inode = ubootvarfs_get_inode(dir->i_sb, dir,
+				     S_IFREG | (data->readonly ? 0444 : 0777),
+				     var);
 	if (!inode)
 		return ERR_PTR(-ENOMEM);
 
@@ -262,6 +266,9 @@ static int ubootvarfs_unlink(struct inode *dir, struct dentry *dentry)
 		 */
 		const ptrdiff_t delta = var->name - var->end - 1;
 
+		if (node->data->readonly)
+			return -EROFS;
+
 		ubootvarfs_adjust(node, delta);
 
 		list_del(&var->list);
@@ -284,6 +291,9 @@ static int ubootvarfs_create(struct inode *dir, struct dentry *dentry,
 	struct inode *inode;
 	struct ubootvarfs_var *var;
 	size_t len = strlen(dentry->name);
+
+	if (data->readonly)
+		return -EROFS;
 
 	/*
 	 * U-Boot splits a variable at its first '=', drops blanks in front
@@ -378,6 +388,15 @@ static int ubootvarfs_read(struct file *f, void *buf, size_t insize)
 
 static int ubootvarfs_write(struct file *f, const void *buf, size_t insize)
 {
+	struct ubootvarfs_inode *node = inode_to_node(f->f_inode);
+
+	if (node->data->readonly)
+		return -EROFS;
+
+	/* U-Boot would end the value there */
+	if (memchr(buf, '\0', insize))
+		return -EINVAL;
+
 	return ubootvarfs_io(f, (void *)buf, insize, false);
 }
 
@@ -392,6 +411,9 @@ static int ubootvarfs_truncate(struct file *f, loff_t size)
 	if (!var)
 		return -ENOENT;
 
+	if (data->readonly)
+		return -EROFS;
+
 	if (size < 0)
 		return -EINVAL;
 
@@ -404,8 +426,12 @@ static int ubootvarfs_truncate(struct file *f, loff_t size)
 
 	ubootvarfs_adjust(node, delta);
 
+	/*
+	 * U-Boot would end the value at a NUL and lose the variables after
+	 * it, so fill the gap with a byte it reads the same as we do
+	 */
 	if (delta > 0)
-		memset(var->end, '\0', delta);
+		memset(var->end, ' ', delta);
 
 	var->end += delta;
 	*var->end = '\0';
@@ -419,7 +445,7 @@ static int ubootvarfs_flush(struct file *f)
 	struct ubootvarfs_inode *node = inode_to_node(inode);
 	struct ubootvarfs_data *data = node->data;
 
-	return flush(data->fd);
+	return cdev_flush(data->cdev);
 }
 
 static const struct file_operations ubootvarfs_file_operations = {
@@ -456,7 +482,7 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 			     size_t size)
 {
 	struct ubootvarfs_var *var;
-	const char *start = blob;
+	unsigned int odd = 0;
 	size_t len;
 	char *sep;
 
@@ -466,18 +492,15 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 	while (size && *blob) {
 		len = strnlen(blob, size);
 		if (len == size) {
-			pr_err("Unterminated data @ 0x%08tx. Skipped.\n",
-			       blob - start);
+			/* unterminated */
+			odd++;
 			break;
 		}
 
 		sep = memchr(blob, '=', len);
-		if (!sep) {
-			pr_err("No separator in data @ 0x%08tx. Skipped.\n",
-			       blob - start);
-		} else if (!ubootvarfs_name_valid(blob, sep - blob)) {
-			pr_err("Invalid variable name @ 0x%08tx. Skipped.\n",
-			       blob - start);
+		if (!sep || !ubootvarfs_name_valid(blob, sep - blob)) {
+			/* not shown */
+			odd++;
 		} else {
 			var = xmalloc(sizeof(*var));
 			var->name = blob;
@@ -494,6 +517,13 @@ static void ubootvarfs_parse(struct ubootvarfs_data *data, char *blob,
 	};
 
 	data->end = blob;
+
+	/* one message, as a crafted environment can hold thousands of them */
+	if (odd) {
+		pr_warn("%u records are no plain variables, mounting read-only\n",
+			odd);
+		data->readonly = true;
+	}
 }
 
 static int ubootvarfs_probe(struct device *dev)
@@ -502,46 +532,43 @@ static int ubootvarfs_probe(struct device *dev)
 	struct ubootvarfs_data *data = xzalloc(sizeof(*data));
 	struct fs_device *fsdev = dev_to_fs_device(dev);
 	struct super_block *sb = &fsdev->sb;
-	struct stat s;
 	void *map;
 	int ret;
 
 	dev->priv = data;
 	INIT_LIST_HEAD(&data->var_list);
 
-	data->fd = open(fsdev->backingstore, O_RDWR);
-	if (data->fd < 0) {
-		ret = -errno;
+	ret = fsdev_open_cdev(fsdev);
+	if (ret)
+		goto free_data;
+
+	/* the variables point into the buffer, which only ubootvar keeps */
+	data->cdev = fsdev->cdev;
+	if (data->cdev->filetype != filetype_ubootvar) {
+		ret = -EINVAL;
 		goto free_data;
 	}
 
-	if (fstat(data->fd, &s) < 0) {
-		ret = -errno;
-		goto exit;
+	/*
+	 * A resize moves the variables behind the resized one, so a second
+	 * mount would keep pointers to where they were before
+	 */
+	if (data->cdev->open > 1) {
+		ret = -EBUSY;
+		goto free_data;
 	}
 
-	map = memmap(data->fd, PROT_READ | PROT_WRITE);
-	if (map == MAP_FAILED) {
-		ret = -errno;
-		goto exit;
-	}
+	ret = cdev_memmap(data->cdev, &map, PROT_READ | PROT_WRITE);
+	if (ret)
+		goto free_data;
 
-	ubootvarfs_parse(data, map, s.st_size);
+	ubootvarfs_parse(data, map, data->cdev->size);
 
 	sb->s_op = &ubootvarfs_ops;
 	inode = ubootvarfs_get_inode(sb, NULL, S_IFDIR, NULL);
 	sb->s_root = d_make_root(inode);
 
-	/*
-	 * We don't use cdev * directly, but this is needed for
-	 * cdev_get_mount_path() to work right
-	 */
-	fsdev->cdev = cdev_by_name(devpath_to_name(fsdev->backingstore));
-
 	return 0;
-exit:
-	ubootvarfs_free_vars(data);
-	close(data->fd);
 free_data:
 	free(data);
 	return ret;
@@ -550,11 +577,8 @@ free_data:
 static void ubootvarfs_remove(struct device *dev)
 {
 	struct ubootvarfs_data *data = dev->priv;
-	struct fs_device *fsdev = dev_to_fs_device(dev);
 
-	flush(data->fd);
-	close(data->fd);
-	fsdev->cdev = NULL;
+	cdev_flush(data->cdev);
 	ubootvarfs_free_vars(data);
 	free(data);
 }

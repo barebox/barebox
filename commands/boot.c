@@ -74,8 +74,7 @@ static int boot_add_override(struct bootm_overrides *overrides, char *var)
 	return 0;
 }
 
-static int bootentries_get_default_menu_entry(struct bootentries *entries,
-					      char *id)
+static int bootentries_get_index(struct bootentries *entries, char *id)
 {
 	struct bootentry *entry;
 	int ret, idx = 1;
@@ -107,8 +106,8 @@ static int do_boot(int argc, char *argv[])
 {
 	char *freep = NULL;
 	int opt, ret = 0, do_list = 0, do_menu = 0;
-	int dryrun = 0, verbose = 0, timeout = -1;
-	char *default_menu_entry = NULL;
+	int dryrun = 0, verbose = 0, timeout = -1, idx, i = 1;
+	char *entry_id = NULL;
 	struct bootentries *entries;
 	struct bootentry *entry;
 	struct bootm_overrides overrides = {};
@@ -118,7 +117,7 @@ static int do_boot(int argc, char *argv[])
 	const char *name;
 	char *(*next)(void *);
 
-	while ((opt = getopt(argc, argv, "vldmM:t:w:o:D")) > 0) {
+	while ((opt = getopt(argc, argv, "vldmM:e:t:w:o:D")) > 0) {
 		switch (opt) {
 		case 'v':
 			verbose++;
@@ -130,10 +129,13 @@ static int do_boot(int argc, char *argv[])
 			dryrun++;
 			break;
 		case 'M':
-			default_menu_entry = optarg;
+			entry_id = optarg;
 			fallthrough;
 		case 'm':
 			do_menu = 1;
+			break;
+		case 'e':
+			entry_id = optarg;
 			break;
 		case 't':
 			timeout = simple_strtoul(optarg, NULL, 0);
@@ -191,7 +193,7 @@ static int do_boot(int argc, char *argv[])
 		if (ret <= 0)
 			printf("Nothing bootable found on '%s'\n", name);
 
-		if (do_list || do_menu)
+		if (do_list || do_menu || entry_id)
 			continue;
 
 		bootentries_for_each_entry(entries, entry) {
@@ -214,18 +216,20 @@ static int do_boot(int argc, char *argv[])
 
 	if (do_list) {
 		bootsources_list(entries);
-	} else if (do_menu) {
-		int idx;
+		ret = 0;
+		goto out;
+	}
 
-		idx = bootentries_get_default_menu_entry(entries, default_menu_entry);
-		if (idx < 0) {
-			ret = idx;
-			goto out;
-		}
+	idx = bootentries_get_index(entries, entry_id);
+	if (idx < 0) {
+		ret = idx;
+		goto out;
+	}
 
-		bootentries_for_each_entry(entries, entry)
-			bootm_merge_overrides(&entry->overrides, &overrides);
+	bootentries_for_each_entry(entries, entry)
+		bootm_merge_overrides(&entry->overrides, &overrides);
 
+	if (do_menu) {
 		bootsources_menu(entries, idx, timeout);
 
 		/* The menu returns only if no entry was booted */
@@ -233,7 +237,15 @@ static int do_boot(int argc, char *argv[])
 		goto out;
 	}
 
-	ret = 0;
+	bootentries_for_each_entry(entries, entry) {
+		if (i++ == idx) {
+			ret = boot_entry(entry, verbose, dryrun) ? COMMAND_ERROR : 0;
+			goto out;
+		}
+	}
+
+	printf("No boot entry '%s' found\n", entry_id);
+	ret = COMMAND_ERROR;
 out:
 	bootentries_free(entries);
 	free(freep);
@@ -272,7 +284,7 @@ BAREBOX_CMD_HELP_TEXT("- \"storage.removable\": boot from removable media")
 BAREBOX_CMD_HELP_TEXT("- \"storage.builtin\": boot from non-removable media")
 BAREBOX_CMD_HELP_TEXT("- \"storage\": boot from any available media")
 #endif
-BAREBOX_CMD_HELP_TEXT("DEFAULT can be:")
+BAREBOX_CMD_HELP_TEXT("DEFAULT and ENTRY can be:")
 BAREBOX_CMD_HELP_TEXT("- the numeric index of the menu entry to choose")
 BAREBOX_CMD_HELP_TEXT("- the path to the file backing the entry (e.g. bootspec config file)")
 #ifdef CONFIG_FNMATCH
@@ -288,6 +300,7 @@ BAREBOX_CMD_HELP_OPT ("-d","Dryrun. See what happens but do not actually boot (p
 BAREBOX_CMD_HELP_OPT ("-l","List available boot sources")
 BAREBOX_CMD_HELP_OPT ("-m","Show a menu with boot options")
 BAREBOX_CMD_HELP_OPT ("-M DEFAULT","Show a menu with boot options with entry DEFAULT preselected")
+BAREBOX_CMD_HELP_OPT ("-e ENTRY","Boot only entry ENTRY out of all entries found")
 BAREBOX_CMD_HELP_OPT ("-w SECS","Start watchdog with timeout SECS before booting")
 #ifdef CONFIG_BOOT_OVERRIDE
 BAREBOX_CMD_HELP_OPT ("-o VAR[=VAL]","override VAR (bootm.{image,oftree,initrd}) with VAL")
@@ -302,7 +315,7 @@ BAREBOX_CMD_HELP_END
 BAREBOX_CMD_START(boot)
 	.cmd	= do_boot,
 	BAREBOX_CMD_DESC("boot from script, device, ...")
-	BAREBOX_CMD_OPTS("[-vdlmMwtoD] [BOOTSRC...]")
+	BAREBOX_CMD_OPTS("[-vdlmMewtoD] [BOOTSRC...]")
 	BAREBOX_CMD_GROUP(CMD_GRP_BOOT)
 	BAREBOX_CMD_HELP(cmd_boot_help)
 BAREBOX_CMD_END

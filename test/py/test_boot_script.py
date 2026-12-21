@@ -15,3 +15,18 @@ def test_boot_script_exit_status(barebox, barebox_config):
     assert not any("Running script" in line for line in stdout)
 
     barebox.run_check("rm /env/boot/exit3")
+
+
+def test_boot_menu_exit_status(barebox, barebox_config):
+    skip_disabled(barebox_config, "CONFIG_CMD_BOOT", "CONFIG_CMD_ECHO",
+                  "CONFIG_CMD_MKDIR", "CONFIG_MENU")
+
+    barebox.run_check("mkdir -p /tmp/menu")
+    for name in ["a", "b"]:
+        barebox.run_check(f"echo -o /tmp/menu/{name} '#!/bin/sh'")
+
+    # entry 3 is "back", so the menu returns without booting anything
+    _, _, ret = barebox.run("boot -M 3 -t 0 /tmp/menu")
+    assert ret != 0
+
+    barebox.run_check("rm -r /tmp/menu")

@@ -221,6 +221,21 @@ Generic Boot Targets
 A single boot target can yield multiple entries, e.g., one for each
 bootloader spec file detected at runtime as described in the next section.
 
+``boot -e ENTRY`` boots only one of them, selected by its position
+starting at 1 or by the path of the file backing it, in the order
+``boot -l`` lists them. Unlike ``boot -M``, this shows no menu and fails
+when the entry fails to boot, so it can be used to give each entry its
+own :ref:`bootchooser` target. With a boot entry ``/env/boot/blspec``:
+
+.. code-block:: sh
+
+  #!/bin/sh
+
+  boot -e "$1" mmc1
+
+``global.bootchooser.system0.boot=blspec@1`` boots the first entry on
+``mmc1`` and ``global.bootchooser.system1.boot=blspec@2`` the second.
+
 There is also a number of generic default boot targets available, when
 ``CONFIG_BOOT_DEFAULTS`` is enabled. These expand to a single device at most:
 

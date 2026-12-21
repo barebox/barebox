@@ -227,6 +227,10 @@ static int do_boot(int argc, char *argv[])
 			bootm_merge_overrides(&entry->overrides, &overrides);
 
 		bootsources_menu(entries, idx, timeout);
+
+		/* The menu returns only if no entry was booted */
+		ret = COMMAND_ERROR;
+		goto out;
 	}
 
 	ret = 0;
